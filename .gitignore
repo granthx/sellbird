@@ -15,6 +15,7 @@ dist/
 build/
 .venv/
 venv/
+frontend/node_modules/
 
 # LinkedIn cookies
 linkedin_cookies.json

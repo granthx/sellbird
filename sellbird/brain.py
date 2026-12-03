@@ -40,7 +40,7 @@ _NON_RETRYABLE_PATTERNS = (
 )
 
 
-PROVIDER_LABELS = {"claude": "Claude", "codex": "Codex"}
+PROVIDER_LABELS = {"ollama": "Ollama (Local)"}
 
 # Settings key holding the brain's last health transition, for `sellbird
 # status` and the dashboard: {"provider", "status": "ok"|"paused", "reason",
@@ -106,34 +106,27 @@ class Brain:
         (the hosted product's API brain) plugs into, instead of overriding
         ``think``."""
         from sellbird.config import BrainConfig
+        from sellbird.local_ai.ollama_client import LocalOllamaClient
+        from sellbird.local_ai.policy import assert_provider_allowed
 
         self.state = state
         self.transport = transport
         self.config = brain_config or BrainConfig()
-        self.provider = self.config.provider
-        self.model = self.config.model
+        self.provider = assert_provider_allowed(self.config.provider)
+        self.model = self.config.model or "qwen3:4b"
         self.codex = None
-        # Whether the last think_json got no reply at all (an outage, logout,
-        # rate limit or timeout), as opposed to a reply that wasn't valid
-        # JSON. Callers that count model failures must not count outages.
+        self.ollama = LocalOllamaClient(
+            base_url=getattr(self.config, "ollama_base_url", "http://127.0.0.1:11434"),
+            model=self.model,
+        )
         self.last_reply_empty = False
-        # Codex health (unused for Claude, whose behaviour is unchanged).
         self.unavailable = ""
         self._unavailable_at = 0.0
         self._unavailable_fingerprint = None
         self._usage_limited_until = 0.0
         self._usage_pause_recorded = False
         self._status_synced = False
-        if self.provider == "codex":
-            from sellbird.codex import CodexClient, CodexQuotaClient
-            self.codex = CodexClient(
-                model=self.model, reasoning_effort=self.config.reasoning_effort
-            )
-            self.quota = CodexQuotaClient(self.codex)
-        else:
-            # Lazy import avoids a cycle (quota -> usage -> state).
-            from sellbird.integrations.quota import QuotaClient
-            self.quota = QuotaClient()
+        self.quota = None
 
     @property
     def provider_label(self) -> str:
@@ -153,58 +146,18 @@ class Brain:
         return ""
 
     async def preflight(self) -> str:
-        """Can this Brain be used right now? Returns "" or the reason not.
+        """Verify local Ollama is reachable and has the configured model.
 
-        Codex only (Claude keeps its existing behaviour): runs the adapter's
-        full pre-prompt check (CodexClient.preflight): CLI version, route and
-        lockdown attested with no login in the runtime, the native login read
-        only (expiry, renewal), then with the access-only copy the configured
-        model against the catalog, the ChatGPT account, and a started
-        tool-less thread. No turn, so no inference; nothing is written to the
-        native login. While paused, the check is repeated only when the login
-        file or the Codex executable changes, or every
-        PROVIDER_RECHECK_SECONDS, so a persistent problem doesn't start
-        runtimes every heartbeat.
+        Never contacts any external or cloud service.
         """
-        if self.provider != "codex":
-            return await self._claude_preflight()
-        from sellbird.codex import CodexError
-
-        await self._expire_usage_pause()
-        if self.unavailable:
-            unchanged = self.codex.fingerprint() == self._unavailable_fingerprint
-            recent = time.monotonic() - self._unavailable_at < PROVIDER_RECHECK_SECONDS
-            if unchanged and recent:
-                return self.unavailable
-        try:
-            await self.codex.preflight()
-        except CodexError as e:
-            if e.kind in _PERSISTENT_CODEX_KINDS:
-                await self._mark_unavailable(e)
-                return self.unavailable
-            return str(e)  # transient: skip this cycle, check again next time
-        except Exception as e:
-            return f"Codex preflight failed unexpectedly ({type(e).__name__})."
+        health = await self.ollama.check_health(self.model)
+        if not health["available"] or not health["active_model_installed"]:
+            reason = health["error"] or "Local Ollama unavailable"
+            self.unavailable = reason
+            await self._record_status("paused", reason, kind="ollama_unavailable")
+            return reason
         if self.unavailable:
             await self._mark_available()
-        elif not self._status_synced:
-            logger.info(
-                f"Codex ready: supported CLI, isolation verified, login and account "
-                f"valid, model {self.model or 'auto'} usable with no tools (no prompt sent).")
-            # A pause recorded before a restart must not outlive the problem.
-            self._status_synced = True
-            try:
-                stored = parse_brain_status(await self.state.get_setting(BRAIN_STATUS_KEY))
-            except Exception:
-                stored = {}
-            until = stored.get("until")
-            if (stored.get("status") == "paused" and stored.get("kind") == "usage_limit"
-                    and isinstance(until, (int, float)) and until > time.time()):
-                # Still inside a usage-limit pause recorded before a restart.
-                self._usage_limited_until = time.monotonic() + (until - time.time())
-                self._usage_pause_recorded = True
-            elif stored.get("status") == "paused":
-                await self._mark_available()
         return ""
 
     async def _claude_preflight(self) -> str:
@@ -294,24 +247,29 @@ class Brain:
         if self.transport is not None:
             return await self._think_transport(prompt, expect_json=expect_json,
                                                timeout=timeout, agent=agent, task=task)
-        if self.provider == "codex":
-            return await self._think_codex(
-                prompt, session_id=session_id, timeout=timeout,
-                max_retries=max_retries, agent=agent, task=task,
-            )
 
-        from sellbird import claude_runtime
+        from sellbird.local_ai.policy import OllamaUnavailableError, assert_provider_allowed
 
-        # Never start an unisolated call: a CLI missing any isolation flag
-        # pauses Claude (like a Codex setup problem) until it's updated.
+        assert_provider_allowed(self.provider)
         try:
-            executable = await asyncio.to_thread(claude_runtime.check_cli)
-        except claude_runtime.ClaudeRuntimeError as e:
-            logger.error(f"Claude call not sent: {e}")
-            await self._mark_unavailable(e)
+            res = await self.ollama.invoke(
+                prompt,
+                workflow_type=f"harvey_{agent or 'brain'}",
+                node_name=task or "think",
+                expect_json=expect_json,
+                model=self.model,
+            )
+            if self.unavailable:
+                await self._mark_available()
+            return res["text"]
+        except OllamaUnavailableError as e:
+            logger.error(f"Local Ollama unavailable (cloud fallback disabled): {e}")
+            self.unavailable = str(e)
+            await self._record_status("paused", str(e), kind="ollama_unavailable")
             return ""
-        if self.unavailable:
-            await self._mark_available()
+        except Exception as e:
+            logger.error(f"Local Ollama Brain error: {e}")
+            return ""
 
         # The prompt always travels on stdin: argv is visible to other local
         # users, Windows caps it at ~32k chars, and .cmd shims re-parse it.

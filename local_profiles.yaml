@@ -1,0 +1,34 @@
+# Local Hardware Configuration Profiles for Harvey Local Multi-Product AI Sales Agent
+# Zero-LLM-Cost Policy: Only local Ollama endpoints and Apache-2.0 open-source models.
+
+policy:
+  provider: ollama
+  ollama_base_url: "http://127.0.0.1:11434"
+  cloud_fallback_enabled: false
+  paid_enrichment_disabled: true
+  telemetry_disabled: true
+
+profiles:
+  standard:
+    name: "Standard Laptop Configuration"
+    hardware_target: "Ordinary laptops (8-16 GB RAM, CPU-only or integrated GPU)"
+    default_model: "qwen3:4b"
+    light_fallback_model: "qwen3:1.7b"
+    model_license: "Apache-2.0"
+    num_ctx: 4096
+    temperature: 0.2
+    max_concurrency: 1
+    embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_license: "Apache-2.0"
+
+  high_performance:
+    name: "High-Performance Configuration"
+    hardware_target: "Machines with >=24 GB RAM or dedicated GPU (>=8 GB VRAM)"
+    default_model: "qwen3:8b"
+    max_quality_model: "qwen3:14b"
+    model_license: "Apache-2.0"
+    num_ctx: 8192
+    temperature: 0.25
+    max_concurrency: 2
+    embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_license: "Apache-2.0"

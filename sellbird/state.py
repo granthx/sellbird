@@ -679,6 +679,174 @@ MIGRATIONS: list[str] = [
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, approved_at TIMESTAMP, posted_at TIMESTAMP);
     CREATE INDEX IF NOT EXISTS idx_social_posts_status ON social_posts(status, created_at);
     """,
+    # ── v24: local multi-product sales agent tables, task queue, & inference audit logs ──
+    """
+    CREATE TABLE IF NOT EXISTS business_profiles (
+        id TEXT PRIMARY KEY,
+        company_name TEXT NOT NULL DEFAULT '',
+        website TEXT DEFAULT '',
+        raw_documents_json TEXT DEFAULT '[]',
+        generated_profile_json TEXT DEFAULT '{}',
+        model_used TEXT DEFAULT '',
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS products (
+        id TEXT PRIMARY KEY,
+        business_profile_id TEXT DEFAULT '',
+        name TEXT NOT NULL,
+        tagline TEXT DEFAULT '',
+        description TEXT DEFAULT '',
+        pricing TEXT DEFAULT '',
+        key_benefits_json TEXT DEFAULT '[]',
+        differentiators_json TEXT DEFAULT '[]',
+        offer_entry TEXT DEFAULT '',
+        status TEXT DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS product_icps (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL UNIQUE,
+        icp_summary TEXT DEFAULT '',
+        target_industries_json TEXT DEFAULT '[]',
+        company_sizes_json TEXT DEFAULT '[]',
+        decision_maker_titles_json TEXT DEFAULT '[]',
+        pain_points_json TEXT DEFAULT '[]',
+        buying_triggers_json TEXT DEFAULT '[]',
+        disqualifiers_json TEXT DEFAULT '[]',
+        embedding_json TEXT DEFAULT '[]',
+        model_used TEXT DEFAULT '',
+        generation_mode TEXT DEFAULT 'local_llm',
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS prospect_accounts (
+        id TEXT PRIMARY KEY,
+        company_name TEXT NOT NULL,
+        domain TEXT DEFAULT '',
+        website TEXT DEFAULT '',
+        industry TEXT DEFAULT '',
+        company_size TEXT DEFAULT '',
+        location TEXT DEFAULT '',
+        contact_name TEXT DEFAULT '',
+        contact_title TEXT DEFAULT '',
+        contact_email TEXT DEFAULT '',
+        source TEXT DEFAULT 'local_import',
+        notes TEXT DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS prospect_documents (
+        id TEXT PRIMARY KEY,
+        prospect_id TEXT NOT NULL,
+        title TEXT DEFAULT '',
+        source_url TEXT DEFAULT '',
+        collector_type TEXT DEFAULT 'local_stored',
+        raw_text TEXT DEFAULT '',
+        extracted_facts_json TEXT DEFAULT '[]',
+        collected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS product_prospect_intel (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL,
+        prospect_id TEXT NOT NULL,
+        research_brief_json TEXT DEFAULT '{}',
+        buying_signals_json TEXT DEFAULT '[]',
+        problem_statement_json TEXT DEFAULT '{}',
+        score_total INTEGER DEFAULT 0,
+        score_breakdown_json TEXT DEFAULT '{}',
+        priority_tier TEXT DEFAULT 'unscored',
+        generation_mode TEXT DEFAULT 'local_llm',
+        model_used TEXT DEFAULT '',
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(product_id, prospect_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS outreach_drafts (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL,
+        prospect_id TEXT NOT NULL,
+        subject TEXT DEFAULT '',
+        body TEXT DEFAULT '',
+        evidence_citations_json TEXT DEFAULT '[]',
+        offer_used TEXT DEFAULT '',
+        status TEXT DEFAULT 'draft',
+        is_simulated INTEGER DEFAULT 1,
+        model_used TEXT DEFAULT '',
+        generation_mode TEXT DEFAULT 'local_llm',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS sample_conversations (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL,
+        prospect_id TEXT DEFAULT '',
+        prospect_name TEXT DEFAULT '',
+        prospect_company TEXT DEFAULT '',
+        subject TEXT DEFAULT '',
+        messages_json TEXT DEFAULT '[]',
+        classified_intent TEXT DEFAULT '',
+        confidence REAL DEFAULT 0.0,
+        sentiment TEXT DEFAULT '',
+        recommended_stage TEXT DEFAULT '',
+        key_points_json TEXT DEFAULT '[]',
+        suggested_reply TEXT DEFAULT '',
+        is_simulated INTEGER DEFAULT 1,
+        model_used TEXT DEFAULT '',
+        generation_mode TEXT DEFAULT '',
+        classified_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_task_queue (
+        id TEXT PRIMARY KEY,
+        workflow_type TEXT NOT NULL,
+        product_id TEXT DEFAULT '',
+        prospect_id TEXT DEFAULT '',
+        conversation_id TEXT DEFAULT '',
+        payload_json TEXT DEFAULT '{}',
+        status TEXT DEFAULT 'queued',
+        error_message TEXT DEFAULT '',
+        result_summary TEXT DEFAULT '',
+        attempts INTEGER DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        completed_at TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS inference_logs (
+        id TEXT PRIMARY KEY,
+        run_id TEXT DEFAULT '',
+        timestamp TEXT NOT NULL,
+        workflow_type TEXT DEFAULT '',
+        node_name TEXT DEFAULT '',
+        product_id TEXT DEFAULT '',
+        prospect_id TEXT DEFAULT '',
+        model TEXT DEFAULT '',
+        endpoint TEXT DEFAULT '',
+        prompt_tokens INTEGER DEFAULT 0,
+        completion_tokens INTEGER DEFAULT 0,
+        latency_ms INTEGER DEFAULT 0,
+        cost_usd REAL DEFAULT 0.0,
+        is_local INTEGER DEFAULT 1,
+        status TEXT DEFAULT 'ok',
+        error TEXT DEFAULT ''
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
+    CREATE INDEX IF NOT EXISTS idx_prospect_docs_pid ON prospect_documents(prospect_id);
+    CREATE INDEX IF NOT EXISTS idx_ppi_prod_score ON product_prospect_intel(product_id, score_total DESC);
+    CREATE INDEX IF NOT EXISTS idx_outreach_prod_prosp ON outreach_drafts(product_id, prospect_id);
+    CREATE INDEX IF NOT EXISTS idx_conv_prod ON sample_conversations(product_id);
+    CREATE INDEX IF NOT EXISTS idx_queue_status ON ai_task_queue(status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_inf_logs_ts ON inference_logs(timestamp DESC);
+    """,
 ]
 
 # The deal on a person (set_deal) and the agent's request log.
@@ -687,8 +855,8 @@ DEAL_TEXT_MAX = 300
 DEAL_NOTES_MAX = 4000
 AGENT_LOG_KEEP = 5000
 
-BRAIN_PROVIDERS = ("claude", "codex")
-_USAGE_LOG_COLUMN = {"claude": "claude_calls", "codex": "codex_calls"}
+BRAIN_PROVIDERS = ("ollama", "claude", "codex")
+_USAGE_LOG_COLUMN = {"ollama": "claude_calls", "claude": "claude_calls", "codex": "codex_calls"}
 
 # When a company was last profiled: the newer of the explicit check stamp
 # (set on every attempt, reachable or not) and its latest profile observation

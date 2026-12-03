@@ -20,8 +20,18 @@ def _find_sellbird():
 
 
 def main():
-    print(NOTICE, file=sys.stderr)
     _find_sellbird()
+    if len(sys.argv) > 1 and sys.argv[1] == "local":
+        import uvicorn
+        from sellbird.local_ai.policy import enforce_zero_telemetry_env
+
+        enforce_zero_telemetry_env()
+        host = "127.0.0.1"
+        port = 8000
+        print(f"Starting Harvey Local Multi-Product AI Sales Agent at http://{host}:{port}")
+        uvicorn.run("sellbird.local_ai.api:app", host=host, port=port, log_level="info")
+        return 0
+    print(NOTICE, file=sys.stderr)
     from sellbird.cli import main as sellbird_main
     sys.argv[0] = "sellbird"
     return sellbird_main()

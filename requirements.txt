@@ -1,11 +1,11 @@
 # Mirrors [project.dependencies] in pyproject.toml — keep the two in sync.
-# Prefer `pip install -e .` for development; this file exists for Docker
-# and quick installs. Upper bounds guard against breaking major releases.
+# Zero-LLM-Cost Local AI Edition: NO OpenAI, Anthropic, Gemini, or paid AI SDKs.
 pyyaml>=6.0.1,<7
 python-dotenv>=1.0.1,<2
 httpx>=0.27.0,<1
 playwright>=1.40,<2
 beautifulsoup4>=4.12.3,<5
+scrapy>=2.11,<3
 dnspython>=2.4.2,<3
 aiosmtplib>=5.1.3,<6
 aiosqlite>=0.19,<1
@@ -17,3 +17,8 @@ pytz>=2024.1
 fastapi>=0.115,<1
 uvicorn>=0.34,<1
 mcp>=2.3,<3
+langgraph>=0.2
+langchain-core>=0.3
+langchain-ollama>=0.2
+sentence-transformers>=3.0
+psutil>=5.9
