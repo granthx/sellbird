@@ -251,6 +251,25 @@ export default function App() {
     }
   }
 
+  const handleRefreshAll = () =>
+    runAction('refresh_all', async () => {
+      await Promise.all([
+        loadCore(),
+        activeProductId ? loadProductScoped(activeProductId) : Promise.resolve(),
+        selectedProspectId && activeProductId
+          ? loadProspectDetail(selectedProspectId, activeProductId)
+          : Promise.resolve(),
+      ]);
+      const st = await apiRequest('/api/system/status');
+      setStatus(st.data);
+      const isUp = Boolean(st.data?.ollama?.available && st.data?.ollama?.active_model_installed);
+      if (isUp) {
+        notify('ok', `Refreshed — Ollama online (${st.data.active_model}).`);
+      } else {
+        notify('warn', `Refreshed — Ollama unavailable (${st.data?.queue_pending_count || 0} queued).`);
+      }
+    });
+
   const handleSaveBusinessDoc = () =>
     runAction('save_biz', async () => {
       const existingDocs = business?.raw_documents || [];
@@ -605,11 +624,14 @@ export default function App() {
             </div>
 
             <button
-              onClick={() => loadCore()}
-              className="p-2 rounded-[5px] border border-[#56524B] hover:border-[#EFEDE4]/40 text-[#EFEDE4]/80 hover:text-[#FAF9F5] transition"
-              title="Refresh local state"
+              onClick={handleRefreshAll}
+              disabled={busyKey === 'refresh_all'}
+              className="p-2 rounded-[5px] border border-[#56524B] hover:border-[#EFEDE4]/40 text-[#EFEDE4]/80 hover:text-[#FAF9F5] transition disabled:opacity-60"
+              title="Refresh local state & Ollama status"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${busyKey === 'refresh_all' ? 'animate-spin text-[#C58066]' : ''}`}
+              />
             </button>
 
             <button
