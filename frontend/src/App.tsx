@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
   Building2,
   CheckCircle2,
   Cpu,
@@ -31,20 +33,75 @@ type Tab =
   | 'system';
 
 const TIER_STYLES: Record<string, string> = {
-  hot: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  warm: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  cold: 'bg-slate-600/30 text-slate-300 border-slate-500/40',
-  unscored: 'bg-slate-800 text-slate-400 border-slate-700',
+  hot: 'bg-[#774237] text-[#FAF9F5] border-[#774237]',
+  warm: 'bg-[#C38264]/20 text-[#A05F47] border-[#C58066]/45',
+  cold: 'bg-[#442721]/10 text-[#442721]/70 border-[#C7C3BD]',
+  unscored: 'bg-[#442721]/5 text-[#442721]/50 border-[#C7C3BD]/70',
 };
 
 const INTENT_STYLES: Record<string, string> = {
-  interested: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  pricing_question: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-  objection: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  timing_later: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
-  wrong_person: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-  out_of_office: 'bg-slate-600/30 text-slate-300 border-slate-500/40',
-  not_interested: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+  interested: 'bg-[#774237] text-[#FAF9F5] border-[#774237]',
+  pricing_question: 'bg-[#C38264]/25 text-[#774237] border-[#C58066]/50',
+  objection: 'bg-[#442721]/12 text-[#442721] border-[#442721]/25',
+  timing_later: 'bg-[#8C655E]/15 text-[#442721] border-[#8C655E]/35',
+  wrong_person: 'bg-[#C38264]/15 text-[#A05F47] border-[#C58066]/40',
+  out_of_office: 'bg-[#442721]/8 text-[#442721]/70 border-[#C7C3BD]',
+  not_interested: 'bg-[#442721]/15 text-[#774237] border-[#774237]/40',
+};
+
+const TAB_META: Record<
+  Tab,
+  { index: string; label: string; headline: string; subtitle: string }
+> = {
+  business: {
+    index: '01',
+    label: 'Business Profile',
+    headline: 'Revenue intelligence at the pace of local AI',
+    subtitle:
+      'Synthesize your company positioning, value proposition, and proof points strictly from locally stored documents.',
+  },
+  products: {
+    index: '02',
+    label: 'Products & ICP',
+    headline: 'Multi-product ICP studio',
+    subtitle:
+      'Maintain isolated product contexts, buyer personas, buying triggers, and local Sentence-Transformer embeddings.',
+  },
+  prospects: {
+    index: '03',
+    label: 'Prospects & Research',
+    headline: 'Account research & buying signals',
+    subtitle:
+      'Analyze locally stored prospect snapshots through LangGraph to extract evidence, signals, and tailored problem statements.',
+  },
+  pipeline: {
+    index: '04',
+    label: 'Scored Pipeline',
+    headline: 'Transparent prospect prioritisation',
+    subtitle:
+      'Explainable 0–100 hybrid scoring combining ICP rules, local semantic embeddings, buying signals, and Qwen3 qualification.',
+  },
+  outreach: {
+    index: '05',
+    label: 'Outreach Studio',
+    headline: 'Evidence-grounded sales outreach',
+    subtitle:
+      'Every personalised email cites verified local facts and pairs with your product’s entry offer in simulated sending mode.',
+  },
+  replies: {
+    index: '06',
+    label: 'Reply Triage',
+    headline: 'Conversation & intent classification',
+    subtitle:
+      'Classify prospect replies into pipeline stages, extract key objections, and draft contextual next responses offline.',
+  },
+  system: {
+    index: '07',
+    label: 'System & Audit',
+    headline: 'Hardware, resilience & zero-cost audit',
+    subtitle:
+      'Verify local hardware profiles, deferred outage task queueing, and every local Ollama request logged at $0.00.',
+  },
 };
 
 export default function App() {
@@ -180,8 +237,7 @@ export default function App() {
 
   const activeProduct = products.find((p) => p.id === activeProductId) || null;
   const ollamaOnline = Boolean(status?.ollama?.available && status?.ollama?.active_model_installed);
-
-  // ── Actions ────────────────────────────────────────────────────────────
+  const currentMeta = TAB_META[tab];
 
   async function runAction(key: string, fn: () => Promise<void>) {
     setBusyKey(key);
@@ -299,7 +355,7 @@ export default function App() {
       });
       await loadProductScoped(activeProductId);
       if (selectedProspectId) await loadProspectDetail(selectedProspectId, activeProductId);
-      notify('ok', 'Scored all prospects deterministically using rules + local Sentence-Transformers (no LLM required).');
+      notify('ok', 'Scored all prospects deterministically using rules + local Sentence-Transformers.');
     });
 
   const handleAddProspect = () =>
@@ -431,107 +487,115 @@ export default function App() {
       notify('ok', `Draft marked as "${nextStatus}".`);
     });
 
-  const navItems: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
-    { id: 'business', label: '1. Business Profile', icon: <Building2 className="w-4 h-4" /> },
-    { id: 'products', label: '2. Products & ICP', icon: <Layers className="w-4 h-4" /> },
-    { id: 'prospects', label: '3. Prospects & Research', icon: <Target className="w-4 h-4" /> },
-    { id: 'pipeline', label: '4. Scored Pipeline', icon: <TrendingUp className="w-4 h-4" /> },
-    { id: 'outreach', label: '5. Outreach Studio', icon: <Mail className="w-4 h-4" /> },
-    { id: 'replies', label: '6. Reply Triage', icon: <MessageSquare className="w-4 h-4" /> },
-    { id: 'system', label: '7. System & Audit Logs', icon: <Cpu className="w-4 h-4" /> },
+  const navItems: Array<{ id: Tab; num: string; label: string; icon: React.ReactNode }> = [
+    { id: 'business', num: '01', label: 'Business', icon: <Building2 className="w-3.5 h-3.5" /> },
+    { id: 'products', num: '02', label: 'Products & ICP', icon: <Layers className="w-3.5 h-3.5" /> },
+    { id: 'prospects', num: '03', label: 'Prospects', icon: <Target className="w-3.5 h-3.5" /> },
+    { id: 'pipeline', num: '04', label: 'Pipeline', icon: <TrendingUp className="w-3.5 h-3.5" /> },
+    { id: 'outreach', num: '05', label: 'Outreach', icon: <Mail className="w-3.5 h-3.5" /> },
+    { id: 'replies', num: '06', label: 'Replies', icon: <MessageSquare className="w-3.5 h-3.5" /> },
+    { id: 'system', num: '07', label: 'System & Audit', icon: <Cpu className="w-3.5 h-3.5" /> },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Status Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-5 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow">
+    <div className="min-h-screen bg-[#201A1A] text-[#FAF9F5] flex flex-col">
+      {/* ── Thin 56px Sandstone Editorial Navbar ───────────────────────── */}
+      <header className="sticky top-0 z-30 h-14 border-b border-[#F5F5F5]/10 bg-[#201A1A]/95 backdrop-blur px-6">
+        <div className="max-w-7xl mx-auto h-full flex items-center justify-between gap-4">
+          {/* Wordmark */}
+          <button
+            onClick={() => setTab('business')}
+            className="flex items-center gap-2.5 text-left group"
+          >
+            <span className="w-6 h-6 rounded-[4px] bg-[#EFEDE4] text-[#442721] font-serif text-base font-medium flex items-center justify-center">
               H
-            </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-white">
-                Harvey Local AI Sales Agent
-              </h1>
-              <p className="text-xs text-slate-400">
-                Multi-Product • 100% Local Ollama + LangGraph + SQLite • $0.00 LLM Cost
-              </p>
-            </div>
-          </div>
+            </span>
+            <span className="font-serif text-xl tracking-tight text-[#FAF9F5]">Harvey</span>
+            <span className="hidden sm:inline sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#FAF9F5]/5 border border-[#F5F5F5]/10 text-[#EFEDE4]/70">
+              Local OS
+            </span>
+          </button>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Active Product Switcher */}
-            <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5">
-              <span className="text-xs text-slate-400">Active Product:</span>
+          {/* Center Product Switcher + Status */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-[5px] bg-[#FAF9F5]/[0.05] border border-[#F5F5F5]/10">
+              <span className="sand-mono-label text-[#FAFAF6]/55">Product</span>
               <select
                 value={activeProductId}
                 onChange={(e) => setActiveProductId(e.target.value)}
-                className="bg-transparent text-sm font-medium text-indigo-300 focus:outline-none"
+                className="bg-transparent text-[13px] font-medium text-[#EFEDE4] focus:outline-none cursor-pointer"
               >
                 {products.map((p) => (
-                  <option key={p.id} value={p.id} className="bg-slate-900 text-slate-100">
+                  <option key={p.id} value={p.id} className="bg-[#201A1A] text-[#FAF9F5]">
                     {p.name}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Ollama Live Health Pill */}
             <button
               onClick={() => setTab('system')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition ${
+              className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-[5px] border transition ${
                 ollamaOnline
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                  : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                  ? 'bg-[#FAF9F5]/[0.05] border-[#F5F5F5]/15 text-[#EFEDE4]'
+                  : 'bg-[#774237]/30 border-[#C58066]/60 text-[#FAF9F5]'
               }`}
             >
-              {ollamaOnline ? (
-                <CheckCircle2 className="w-3.5 h-3.5" />
-              ) : (
-                <AlertTriangle className="w-3.5 h-3.5" />
-              )}
-              {ollamaOnline
-                ? `Ollama Local: ${status?.active_model}`
-                : `Ollama Offline (Queue: ${status?.queue_pending_count || 0})`}
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  ollamaOnline ? 'bg-[#C58066]' : 'bg-rose-400 animate-pulse'
+                }`}
+              />
+              <span className="sand-mono-label">
+                {ollamaOnline
+                  ? `Ollama · ${status?.active_model}`
+                  : `Offline · ${status?.queue_pending_count || 0} Queued`}
+              </span>
             </button>
 
-            {/* Zero Cost Verification Pill */}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>
-                Calls: {status?.inference_summary?.total_calls ?? 0} | Cost: $0.00
+            <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] bg-[#FAF9F5]/[0.04] border border-[#F5F5F5]/10">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#C58066]" />
+              <span className="sand-mono-label text-[#EFEDE4]/85">
+                {status?.inference_summary?.total_calls ?? 0} Local · $0.00
               </span>
             </div>
 
             <button
               onClick={() => loadCore()}
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300"
-              title="Refresh status"
+              className="p-2 rounded-[5px] border border-[#56524B] hover:border-[#EFEDE4]/40 text-[#EFEDE4]/80 hover:text-[#FAF9F5] transition"
+              title="Refresh local state"
             >
               <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => setTab('prospects')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-medium sand-btn-primary"
+            >
+              Run Agent
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Ollama Unavailable Prominent Banner (Section 6) */}
+      {/* ── Ollama Unavailable Prominent Alert Banner (§6) ─────────────── */}
       {status && !ollamaOnline && (
-        <div className="bg-rose-950/80 border-b border-rose-700/60 px-5 py-2.5 text-sm text-rose-100">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <WifiOff className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="bg-[#774237]/35 border-b border-[#C58066]/45 px-6 py-3">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-[13px] text-[#FAF9F5]">
+              <WifiOff className="w-4 h-4 text-[#C58066] shrink-0" />
               <span>
-                <strong>Local Ollama Unavailable:</strong> {status.ollama?.error}{' '}
-                <span className="text-rose-200/90">
-                  Cloud fallback is permanently disabled. Deterministic features remain available and LLM tasks are queued ({status.queue_pending_count} pending).
+                <strong>Local Ollama unavailable:</strong> {status.ollama?.error}{' '}
+                <span className="text-[#EFEDE4]/80">
+                  Cloud fallback is permanently blocked. Deterministic features stay active and LLM jobs are queued ({status.queue_pending_count} pending).
                 </span>
               </span>
             </div>
             <button
               onClick={handleProcessQueue}
               disabled={busyKey === 'process_queue'}
-              className="px-3 py-1 rounded bg-rose-700 hover:bg-rose-600 text-xs font-medium text-white"
+              className="px-3.5 py-1.5 text-xs font-medium sand-btn-primary"
             >
               Retry Ollama &amp; Drain Queue
             </button>
@@ -539,213 +603,324 @@ export default function App() {
         </div>
       )}
 
-      {/* Toast Notification */}
+      {/* ── Editorial Dark-Canvas Hero & Section Navigation Band ───────── */}
+      <section className="sandstone-hero border-b border-[#F5F5F5]/10 px-6 pt-10 pb-7">
+        <div className="max-w-7xl mx-auto space-y-7">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="sand-mono-label text-[#C58066]">
+                  Section {currentMeta.index} / 07
+                </span>
+                <span className="text-[#F5F5F5]/20">·</span>
+                <span className="sand-mono-label text-[#FAFAF6]/55">
+                  Zero-LLM-Cost Local Architecture
+                </span>
+              </div>
+              <h1 className="font-serif text-[34px] sm:text-[42px] leading-[1.08] tracking-[-0.02em] font-normal text-[#FAF9F5]">
+                {currentMeta.headline}
+              </h1>
+              <p className="text-[15px] leading-[24px] text-[#F9F9F5]/75">
+                {currentMeta.subtitle}
+              </p>
+            </div>
+
+            {/* Quiet Sandstone Monospace Telemetry Strip */}
+            <div className="grid grid-cols-3 gap-3 shrink-0">
+              <div className="px-4 py-3 rounded-[6px] bg-[#FFFFEB]/[0.04] border border-[#F5F5F5]/10">
+                <div className="sand-mono-label text-[#FAFAF6]/55">Workspace</div>
+                <div className="text-[14px] font-medium text-[#FAF9F5] mt-1 truncate max-w-[140px]">
+                  {activeProduct?.name || '—'}
+                </div>
+              </div>
+              <div className="px-4 py-3 rounded-[6px] bg-[#FFFFEB]/[0.04] border border-[#F5F5F5]/10">
+                <div className="sand-mono-label text-[#FAFAF6]/55">Local Calls</div>
+                <div className="font-mono text-[15px] text-[#FAF9F5] mt-1">
+                  {status?.inference_summary?.total_calls ?? 0}
+                  <span className="text-[#C58066] text-xs ml-1.5">$0.00</span>
+                </div>
+              </div>
+              <div className="px-4 py-3 rounded-[6px] bg-[#FFFFEB]/[0.04] border border-[#F5F5F5]/10">
+                <div className="sand-mono-label text-[#FAFAF6]/55">External AI</div>
+                <div className="font-mono text-[15px] text-[#FAF9F5] mt-1">
+                  {status?.inference_summary?.external_llm_calls ?? 0}
+                  <span className="text-[#FAFAF6]/45 text-xs ml-1.5">blocked</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Minimal Numbered Tab Bar */}
+          <nav className="flex overflow-x-auto gap-1.5 pt-2">
+            {navItems.map((item) => {
+              const isActive = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-[5px] text-[13px] whitespace-nowrap transition border ${
+                    isActive
+                      ? 'bg-[#EFEDE4] text-[#442721] border-[#EFEDE4] font-medium shadow-sm'
+                      : 'bg-transparent text-[#EFEDE4]/75 border-[#F5F5F5]/10 hover:border-[#F5F5F5]/25 hover:text-[#FAF9F5]'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-[10px] tracking-wider ${
+                      isActive ? 'text-[#774237]' : 'text-[#8C655E]'
+                    }`}
+                  >
+                    {item.num}
+                  </span>
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </section>
+
+      {/* ── Toast Notification ─────────────────────────────────────────── */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-lg border shadow-xl text-sm flex items-center gap-2 bg-slate-900 border-slate-700">
+        <div className="fixed bottom-6 right-6 z-50 max-w-md px-4 py-3 rounded-[6px] border shadow-2xl text-[13px] flex items-center gap-2.5 bg-[#EFEDE4] text-[#442721] border-[#C7C3BD]">
           <span
-            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+            className={`w-2 h-2 rounded-full shrink-0 ${
               toast.kind === 'ok'
-                ? 'bg-emerald-400'
+                ? 'bg-[#774237]'
                 : toast.kind === 'warn'
-                ? 'bg-amber-400'
-                : 'bg-rose-400'
+                ? 'bg-[#C58066]'
+                : 'bg-rose-700'
             }`}
           />
           <span>{toast.text}</span>
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <nav className="border-b border-slate-800 bg-slate-900/50 px-5">
-        <div className="max-w-7xl mx-auto flex overflow-x-auto gap-1 py-2">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setTab(item.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition ${
-                tab === item.id
-                  ? 'bg-indigo-600 text-white shadow'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-5 py-6 space-y-6">
-        {/* ── TAB 1: BUSINESS PROFILE ─────────────────────────────────── */}
+      {/* ── Main Content: Floating Parchment Panels on Dark Canvas ─────── */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-9 space-y-8">
+        {/* ══ TAB 1: BUSINESS PROFILE ══════════════════════════════════ */}
         {tab === 'business' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            {/* Left Floating Light Panel: Stored Local Documents */}
+            <section className="lg:col-span-6 sand-panel p-6 space-y-5">
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#C7C3BD]/55">
                 <div>
-                  <h2 className="text-base font-semibold">Local Company Information</h2>
-                  <p className="text-xs text-slate-400">
-                    Stored in SQLite — Business Profile Generation works 100% offline.
+                  <div className="sand-mono-label text-[#8C655E]">Repository / Company</div>
+                  <h2 className="font-serif text-[26px] leading-tight text-[#442721] mt-1">
+                    Local Company Information
+                  </h2>
+                  <p className="text-[13px] text-[#442621]/70 mt-1">
+                    Stored in local SQLite — Business Profile generation works 100% offline.
                   </p>
                 </div>
                 <button
                   onClick={handleSeedDemo}
                   disabled={busyKey === 'seed_demo'}
-                  className="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700"
+                  className="sand-btn-outline-light px-3 py-1.5 text-xs font-medium shrink-0"
                 >
                   Reset Demo Data
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Company Name</label>
+                  <label className="sand-mono-label text-[#442822]/60 block mb-1.5">
+                    Company Name
+                  </label>
                   <input
                     value={bizCompany}
                     onChange={(e) => setBizCompany(e.target.value)}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
+                    className="w-full px-3 py-2 text-[13px] sand-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Website</label>
+                  <label className="sand-mono-label text-[#442822]/60 block mb-1.5">
+                    Website
+                  </label>
                   <input
                     value={bizWebsite}
                     onChange={(e) => setBizWebsite(e.target.value)}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
+                    className="w-full px-3 py-2 text-[13px] sand-input"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Stored Local Company Documents ({business?.raw_documents?.length || 0})
-                </h3>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="sand-mono-label text-[#442822]/60">
+                    Stored Local Documents
+                  </span>
+                  <span className="sand-mono-label text-[#A05F47]">
+                    {business?.raw_documents?.length || 0} Records
+                  </span>
+                </div>
                 {(business?.raw_documents || []).map((doc: any, idx: number) => (
-                  <div key={idx} className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                    <div className="text-xs font-semibold text-indigo-300">{doc.title}</div>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{doc.content}</p>
+                  <div key={idx} className="sand-card p-3.5">
+                    <div className="text-[13px] font-medium text-[#442721]">{doc.title}</div>
+                    <p className="text-[12.5px] text-[#442621]/75 mt-1.5 leading-relaxed">
+                      {doc.content}
+                    </p>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t border-slate-800 pt-3 space-y-2">
-                <div className="text-xs font-medium text-slate-300">Add Additional Local Document</div>
+              <div className="pt-4 border-t border-[#C7C3BD]/55 space-y-2.5">
+                <div className="sand-mono-label text-[#442822]/65">
+                  Append Local Company Document
+                </div>
                 <input
                   placeholder="Document title (e.g., Case Study / Positioning Notes)"
                   value={bizDocTitle}
                   onChange={(e) => setBizDocTitle(e.target.value)}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs"
+                  className="w-full px-3 py-2 text-[13px] sand-input"
                 />
                 <textarea
                   rows={3}
-                  placeholder="Paste local company info, proof points, or product overview..."
+                  placeholder="Paste local company details, metrics, or positioning notes..."
                   value={bizDocContent}
                   onChange={(e) => setBizDocContent(e.target.value)}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs"
+                  className="w-full px-3 py-2 text-[13px] sand-input"
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     onClick={handleSaveBusinessDoc}
                     disabled={busyKey === 'save_biz'}
-                    className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium"
+                    className="sand-btn-outline-light px-4 py-2 text-[13px] font-medium"
                   >
-                    Save Company Info
+                    Save Locally
                   </button>
                   <button
                     onClick={handleGenerateBusinessProfile}
                     disabled={busyKey === 'gen_biz'}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-medium sand-btn-primary"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    {busyKey === 'gen_biz' ? 'Generating locally...' : 'Generate Business Profile (Local AI)'}
+                    {busyKey === 'gen_biz'
+                      ? 'Generating locally...'
+                      : 'Generate Business Profile'}
                   </button>
                 </div>
               </div>
             </section>
 
-            <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold">Generated Business Profile</h2>
+            {/* Right Floating Light Panel: Synthesized Business Profile */}
+            <section className="lg:col-span-6 sand-panel p-6 space-y-5">
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#C7C3BD]/55">
+                <div>
+                  <div className="sand-mono-label text-[#8C655E]">Workflow 01 / Output</div>
+                  <h2 className="font-serif text-[26px] leading-tight text-[#442721] mt-1">
+                    Generated Business Profile
+                  </h2>
+                </div>
                 {business?.model_used && (
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                    Model: {business.model_used}
+                  <span className="sand-mono-label px-2.5 py-1 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
+                    {business.model_used}
                   </span>
                 )}
               </div>
 
               {business?.generated_profile?.summary ? (
-                <div className="space-y-3 text-sm">
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3.5">
-                    <div className="text-xs text-slate-400 uppercase mb-1">Executive Summary</div>
-                    <p className="text-slate-200">{business.generated_profile.summary}</p>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                      <div className="text-xs text-slate-400 uppercase mb-1">Mission</div>
-                      <p className="text-xs text-slate-200">{business.generated_profile.mission}</p>
+                <div className="space-y-4">
+                  <blockquote className="font-serif text-[20px] leading-[1.4] text-[#442721] sand-card p-4 border-l-2 border-l-[#774237]">
+                    {business.generated_profile.summary}
+                  </blockquote>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="sand-card p-3.5">
+                      <div className="sand-mono-label text-[#8C655E] mb-1">Mission</div>
+                      <p className="text-[13px] text-[#442721]/90 leading-relaxed">
+                        {business.generated_profile.mission}
+                      </p>
                     </div>
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                      <div className="text-xs text-slate-400 uppercase mb-1">Value Proposition</div>
-                      <p className="text-xs text-slate-200">{business.generated_profile.value_proposition}</p>
+                    <div className="sand-card p-3.5">
+                      <div className="sand-mono-label text-[#8C655E] mb-1">Value Proposition</div>
+                      <p className="text-[13px] text-[#442721]/90 leading-relaxed">
+                        {business.generated_profile.value_proposition}
+                      </p>
                     </div>
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                    <div className="text-xs text-slate-400 uppercase mb-1.5">Core Capabilities</div>
-                    <ul className="list-disc list-inside text-xs text-slate-200 space-y-1">
-                      {(business.generated_profile.core_capabilities || []).map((c: string, i: number) => (
-                        <li key={i}>{c}</li>
-                      ))}
+
+                  <div className="sand-card p-4">
+                    <div className="sand-mono-label text-[#8C655E] mb-2">Core Capabilities</div>
+                    <ul className="space-y-1.5 text-[13px] text-[#442721]">
+                      {(business.generated_profile.core_capabilities || []).map(
+                        (c: string, i: number) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="font-mono text-[10px] text-[#A05F47] mt-1">
+                              0{i + 1}
+                            </span>
+                            <span>{c}</span>
+                          </li>
+                        )
+                      )}
                     </ul>
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                    <div className="text-xs text-slate-400 uppercase mb-1.5">Proof Points</div>
-                    <ul className="list-disc list-inside text-xs text-emerald-300/90 space-y-1">
-                      {(business.generated_profile.proof_points || []).map((c: string, i: number) => (
-                        <li key={i}>{c}</li>
-                      ))}
+
+                  <div className="sand-card p-4">
+                    <div className="sand-mono-label text-[#8C655E] mb-2">Verified Proof Points</div>
+                    <ul className="space-y-1.5 text-[13px] text-[#442721]">
+                      {(business.generated_profile.proof_points || []).map(
+                        (c: string, i: number) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#774237] shrink-0 mt-0.5" />
+                            <span>{c}</span>
+                          </li>
+                        )
+                      )}
                     </ul>
                   </div>
-                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300">
-                    <strong className="text-slate-400">Brand Voice:</strong> {business.generated_profile.brand_voice}
+
+                  <div className="sand-card p-3.5 flex items-start gap-3">
+                    <span className="sand-mono-label text-[#A05F47] shrink-0 mt-0.5">Voice</span>
+                    <span className="text-[13px] text-[#442621]/85">
+                      {business.generated_profile.brand_voice}
+                    </span>
                   </div>
                 </div>
               ) : (
-                <div className="text-sm text-slate-400 bg-slate-950 border border-dashed border-slate-800 rounded-lg p-8 text-center">
-                  Click <strong>Generate Business Profile (Local AI)</strong> to synthesize a structured profile from local SQLite documents using Ollama Qwen3.
+                <div className="sand-card p-10 text-center space-y-2">
+                  <div className="font-serif text-xl text-[#442721]">No profile generated yet</div>
+                  <p className="text-[13px] text-[#442621]/65 max-w-sm mx-auto">
+                    Click <strong>Generate Business Profile</strong> to synthesize structured company intelligence using local Ollama Qwen3.
+                  </p>
                 </div>
               )}
             </section>
           </div>
         )}
 
-        {/* ── TAB 2: MULTI-PRODUCT & ICP STUDIO ───────────────────────── */}
+        {/* ══ TAB 2: MULTI-PRODUCT & ICP STUDIO ════════════════════════ */}
         {tab === 'products' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <section className="lg:col-span-2 space-y-4">
-              {products.map((p) => (
-                <div
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <section className="lg:col-span-8 space-y-6">
+              {products.map((p, pIdx) => (
+                <article
                   key={p.id}
-                  className={`bg-slate-900 border rounded-xl p-5 space-y-4 ${
-                    p.id === activeProductId ? 'border-indigo-500/70' : 'border-slate-800'
+                  className={`sand-panel p-6 space-y-4 ${
+                    p.id === activeProductId ? 'ring-2 ring-[#C58066]' : ''
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#C7C3BD]/55">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-semibold text-white">{p.name}</h3>
+                      <div className="flex items-center gap-2.5">
+                        <span className="sand-mono-label text-[#8C655E]">
+                          Product 0{pIdx + 1}
+                        </span>
                         {p.id === activeProductId && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                            Active Workspace Product
+                          <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#774237] text-[#FAF9F5]">
+                            Active Workspace
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-indigo-300 mt-0.5">{p.tagline}</p>
+                      <h3 className="font-serif text-[28px] leading-tight text-[#442721] mt-1">
+                        {p.name}
+                      </h3>
+                      <p className="text-[13.5px] text-[#774237] mt-0.5">{p.tagline}</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
                       {p.id !== activeProductId && (
                         <button
                           onClick={() => setActiveProductId(p.id)}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs"
+                          className="sand-btn-outline-light px-3 py-1.5 text-xs font-medium"
                         >
                           Switch Active
                         </button>
@@ -753,7 +928,7 @@ export default function App() {
                       <button
                         onClick={() => handleGenerateICP(p.id)}
                         disabled={busyKey === `icp_${p.id}`}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium sand-btn-primary"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         {busyKey === `icp_${p.id}` ? 'Generating ICP...' : 'Generate Product ICP'}
@@ -761,53 +936,92 @@ export default function App() {
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-300 leading-relaxed">{p.description}</p>
-                  <div className="flex flex-wrap gap-3 text-xs text-slate-400">
-                    <span><strong>Pricing:</strong> {p.pricing || 'N/A'}</span>
-                    <span><strong>Entry Offer:</strong> {p.offer_entry || 'N/A'}</span>
+                  <p className="text-[13.5px] text-[#442621]/85 leading-relaxed">{p.description}</p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+                    <div className="sand-card px-3.5 py-2.5">
+                      <span className="sand-mono-label text-[#8C655E] block">Pricing</span>
+                      <span className="text-[#442721] font-medium">{p.pricing || 'N/A'}</span>
+                    </div>
+                    <div className="sand-card px-3.5 py-2.5">
+                      <span className="sand-mono-label text-[#8C655E] block">Entry Offer</span>
+                      <span className="text-[#442721]">{p.offer_entry || 'N/A'}</span>
+                    </div>
                   </div>
 
                   {p.icp ? (
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase text-emerald-400">
-                          Product-Specific ICP ({p.icp.model_used})
+                    <div className="sand-card p-4 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#C7C3BD]/45">
+                        <span className="sand-mono-label text-[#774237]">
+                          Product-Specific ICP · {p.icp.model_used}
                         </span>
-                        <span className="text-[11px] text-slate-400">
-                          Local Sentence-Transformer Embedding: {p.icp.has_embedding ? 'Ready' : 'Pending'}
+                        <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
+                          Local Embedding: {p.icp.has_embedding ? 'Ready' : 'Pending'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-200">{p.icp.icp_summary}</p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+
+                      <p className="text-[13.5px] text-[#442721] leading-relaxed">
+                        {p.icp.icp_summary}
+                      </p>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[12.5px]">
                         <div>
-                          <div className="text-slate-400 font-medium mb-1">Target Industries</div>
+                          <div className="sand-mono-label text-[#8C655E] mb-1.5">
+                            Target Industries
+                          </div>
                           <div className="flex flex-wrap gap-1.5">
                             {p.icp.target_industries.map((x, i) => (
-                              <span key={i} className="px-2 py-0.5 rounded bg-slate-800 text-slate-200">{x}</span>
+                              <span
+                                key={i}
+                                className="px-2.5 py-0.5 rounded-[4px] bg-[#EFEDE4] border border-[#C7C3BD]/70 text-[#442721]"
+                              >
+                                {x}
+                              </span>
                             ))}
                           </div>
                         </div>
                         <div>
-                          <div className="text-slate-400 font-medium mb-1">Decision-Maker Titles</div>
+                          <div className="sand-mono-label text-[#8C655E] mb-1.5">
+                            Decision-Maker Titles
+                          </div>
                           <div className="flex flex-wrap gap-1.5">
                             {p.icp.decision_maker_titles.map((x, i) => (
-                              <span key={i} className="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">{x}</span>
+                              <span
+                                key={i}
+                                className="px-2.5 py-0.5 rounded-[4px] bg-[#C38264]/20 text-[#774237] font-medium"
+                              >
+                                {x}
+                              </span>
                             ))}
                           </div>
                         </div>
                         <div>
-                          <div className="text-slate-400 font-medium mb-1">Buying Triggers</div>
-                          <ul className="list-disc list-inside text-emerald-300/90 space-y-0.5">
-                            {p.icp.buying_triggers.map((x, i) => <li key={i}>{x}</li>)}
+                          <div className="sand-mono-label text-[#8C655E] mb-1.5">
+                            Observable Buying Triggers
+                          </div>
+                          <ul className="space-y-1 text-[#442721]/85">
+                            {p.icp.buying_triggers.map((x, i) => (
+                              <li key={i} className="flex gap-2">
+                                <span className="text-[#A05F47]">•</span>
+                                <span>{x}</span>
+                              </li>
+                            ))}
                           </ul>
                         </div>
                         <div>
-                          <div className="text-slate-400 font-medium mb-1">Pain Points &amp; Disqualifiers</div>
-                          <ul className="list-disc list-inside text-slate-300 space-y-0.5">
-                            {p.icp.pain_points.slice(0, 3).map((x, i) => <li key={i}>{x}</li>)}
+                          <div className="sand-mono-label text-[#8C655E] mb-1.5">
+                            Pain Points &amp; Disqualifiers
+                          </div>
+                          <ul className="space-y-1 text-[#442721]/85">
+                            {p.icp.pain_points.slice(0, 3).map((x, i) => (
+                              <li key={i} className="flex gap-2">
+                                <span className="text-[#8C655E]">•</span>
+                                <span>{x}</span>
+                              </li>
+                            ))}
                           </ul>
                           {p.icp.disqualifiers.length > 0 && (
-                            <div className="mt-1.5 text-rose-300/90">
+                            <div className="mt-2 pt-2 border-t border-[#C7C3BD]/40 text-[12px] text-[#774237]">
                               <strong>Disqualifiers:</strong> {p.icp.disqualifiers.join('; ')}
                             </div>
                           )}
@@ -815,62 +1029,66 @@ export default function App() {
                       </div>
                     </div>
                   ) : (
-                    <div className="text-xs text-slate-400 bg-slate-950 border border-dashed border-slate-800 rounded-lg p-4">
-                      No ICP generated yet for <strong>{p.name}</strong>. Click <strong>Generate Product ICP</strong> above.
+                    <div className="sand-card p-5 text-center text-[13px] text-[#442621]/65">
+                      No ICP generated yet for <strong>{p.name}</strong>. Click{' '}
+                      <strong>Generate Product ICP</strong> above.
                     </div>
                   )}
-                </div>
+                </article>
               ))}
             </section>
 
-            {/* Add New Product Form */}
-            <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3 h-fit">
-              <div className="flex items-center gap-2">
-                <Plus className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-sm font-semibold">Add New Product</h3>
+            {/* Right Floating Panel: Add Product */}
+            <section className="lg:col-span-4 sand-panel p-6 space-y-3.5">
+              <div className="pb-3 border-b border-[#C7C3BD]/55">
+                <div className="sand-mono-label text-[#8C655E]">Catalog / New Entry</div>
+                <h3 className="font-serif text-[22px] text-[#442721] mt-0.5 flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-[#774237]" />
+                  Add Product
+                </h3>
               </div>
               <input
                 placeholder="Product name *"
                 value={newProdName}
                 onChange={(e) => setNewProdName(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                className="w-full px-3 py-2 text-[13px] sand-input"
               />
               <input
                 placeholder="Short tagline"
                 value={newProdTagline}
                 onChange={(e) => setNewProdTagline(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                className="w-full px-3 py-2 text-[13px] sand-input"
               />
               <textarea
                 rows={3}
                 placeholder="Product description"
                 value={newProdDesc}
                 onChange={(e) => setNewProdDesc(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                className="w-full px-3 py-2 text-[13px] sand-input"
               />
               <input
                 placeholder="Pricing (e.g., $1,500/mo)"
                 value={newProdPricing}
                 onChange={(e) => setNewProdPricing(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                className="w-full px-3 py-2 text-[13px] sand-input"
               />
               <input
                 placeholder="Free entry offer for cold emails"
                 value={newProdOffer}
                 onChange={(e) => setNewProdOffer(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                className="w-full px-3 py-2 text-[13px] sand-input"
               />
               <textarea
                 rows={3}
                 placeholder="Key benefits (one per line)"
                 value={newProdBenefits}
                 onChange={(e) => setNewProdBenefits(e.target.value)}
-                className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"
+                className="w-full px-3 py-2 text-[13px] sand-input"
               />
               <button
                 onClick={handleCreateProduct}
                 disabled={busyKey === 'create_prod'}
-                className="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
+                className="w-full py-2.5 text-[13px] font-medium sand-btn-primary"
               >
                 Create Product
               </button>
@@ -878,59 +1096,67 @@ export default function App() {
           </div>
         )}
 
-        {/* ── TAB 3: PROSPECTS, LOCAL RESEARCH & SIGNALS ──────────────── */}
+        {/* ══ TAB 3: PROSPECTS, LOCAL RESEARCH & SIGNALS ═══════════════ */}
         {tab === 'prospects' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Prospect List Sidebar */}
-            <aside className="lg:col-span-4 space-y-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">
-                    Prospects ({prospects.length})
-                  </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            {/* Left Sidebar: Prospect Directory + Add Form */}
+            <aside className="lg:col-span-4 space-y-5">
+              <div className="sand-panel p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#C7C3BD]/55">
+                  <div>
+                    <div className="sand-mono-label text-[#8C655E]">
+                      {prospects.length} Accounts
+                    </div>
+                    <h2 className="font-serif text-[22px] text-[#442721]">Prospects</h2>
+                  </div>
                   <button
                     onClick={handleDeterministicScoreAll}
                     disabled={busyKey === 'det_score_all'}
-                    className="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200"
-                    title="Works even when Ollama is stopped"
+                    className="sand-btn-outline-light px-2.5 py-1.5 text-[11px] font-medium"
+                    title="Runs locally via rules + embeddings even when Ollama is stopped"
                   >
-                    Deterministic Score All
+                    Score All (No LLM)
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Viewing intelligence scoped to <strong className="text-indigo-300">{activeProduct?.name}</strong>
+
+                <p className="text-[12px] text-[#442621]/70">
+                  Scoped to active product:{' '}
+                  <strong className="text-[#774237]">{activeProduct?.name}</strong>
                 </p>
 
-                <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
                   {prospects.map((p) => {
                     const sc = p.intelligence?.score_total;
                     const tier = p.intelligence?.priority_tier || 'unscored';
+                    const selected = selectedProspectId === p.id;
                     return (
                       <button
                         key={p.id}
                         onClick={() => setSelectedProspectId(p.id)}
-                        className={`w-full text-left p-3 rounded-lg border transition ${
-                          selectedProspectId === p.id
-                            ? 'bg-indigo-600/15 border-indigo-500'
-                            : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                        className={`w-full text-left p-3 rounded-[6px] border transition ${
+                          selected
+                            ? 'bg-[#FAF9F5] border-[#774237] shadow-sm'
+                            : 'bg-[#FAF8F5]/60 border-[#C7C3BD]/50 hover:bg-[#FAF9F5]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium text-white">{p.company_name}</span>
+                          <span className="text-[13.5px] font-medium text-[#442721]">
+                            {p.company_name}
+                          </span>
                           <span
-                            className={`text-[11px] px-2 py-0.5 rounded border font-semibold ${
+                            className={`sand-mono-label px-2 py-0.5 rounded-[4px] border ${
                               TIER_STYLES[tier] || TIER_STYLES.unscored
                             }`}
                           >
-                            {sc !== null && sc !== undefined ? `${sc}/100` : 'Unscored'}
+                            {sc !== null && sc !== undefined ? `${sc}` : '—'}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          {p.contact_name} • {p.contact_title}
+                        <div className="text-[12px] text-[#442621]/75 mt-0.5">
+                          {p.contact_name} · {p.contact_title}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-1 flex justify-between">
-                          <span>{p.industry}</span>
-                          <span>{p.doc_count} local doc(s)</span>
+                        <div className="flex justify-between mt-1.5 sand-mono-label text-[#8C655E]">
+                          <span className="truncate max-w-[160px]">{p.industry}</span>
+                          <span>{p.doc_count} docs</span>
                         </div>
                       </button>
                     );
@@ -938,27 +1164,27 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Add Prospect Form */}
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-                <div className="text-xs font-semibold text-slate-200">Add Prospect Locally</div>
+              {/* Add Prospect Locally */}
+              <div className="sand-panel p-5 space-y-2.5">
+                <div className="sand-mono-label text-[#8C655E]">Add Account Locally</div>
                 <input
                   placeholder="Company name *"
                   value={newProspCompany}
                   onChange={(e) => setNewProspCompany(e.target.value)}
-                  className="w-full rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                  className="w-full px-3 py-1.5 text-[12.5px] sand-input"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     placeholder="Domain (acme.com)"
                     value={newProspDomain}
                     onChange={(e) => setNewProspDomain(e.target.value)}
-                    className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                    className="px-2.5 py-1.5 text-[12.5px] sand-input"
                   />
                   <input
                     placeholder="Industry"
                     value={newProspIndustry}
                     onChange={(e) => setNewProspIndustry(e.target.value)}
-                    className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                    className="px-2.5 py-1.5 text-[12.5px] sand-input"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -966,13 +1192,13 @@ export default function App() {
                     placeholder="Contact name"
                     value={newProspContact}
                     onChange={(e) => setNewProspContact(e.target.value)}
-                    className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                    className="px-2.5 py-1.5 text-[12.5px] sand-input"
                   />
                   <input
-                    placeholder="Title (VP Eng, CISO...)"
+                    placeholder="Title (VP Eng, CISO)"
                     value={newProspTitle}
                     onChange={(e) => setNewProspTitle(e.target.value)}
-                    className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                    className="px-2.5 py-1.5 text-[12.5px] sand-input"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -980,71 +1206,72 @@ export default function App() {
                     placeholder="Company size"
                     value={newProspSize}
                     onChange={(e) => setNewProspSize(e.target.value)}
-                    className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                    className="px-2.5 py-1.5 text-[12.5px] sand-input"
                   />
                   <input
                     placeholder="Email"
                     value={newProspEmail}
                     onChange={(e) => setNewProspEmail(e.target.value)}
-                    className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                    className="px-2.5 py-1.5 text-[12.5px] sand-input"
                   />
                 </div>
                 <button
                   onClick={handleAddProspect}
                   disabled={busyKey === 'add_prospect'}
-                  className="w-full py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium"
+                  className="w-full py-2 text-xs font-medium sand-btn-outline-light"
                 >
                   Save Prospect
                 </button>
               </div>
             </aside>
 
-            {/* Selected Prospect Intelligence Workspace */}
-            <section className="lg:col-span-8 space-y-4">
+            {/* Right Main Floating Panel: Account Intelligence */}
+            <section className="lg:col-span-8 space-y-5">
               {selectedProspectDetail ? (
                 <>
-                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="sand-panel p-6 space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#C7C3BD]/55">
                       <div>
-                        <h2 className="text-lg font-semibold text-white">
+                        <div className="sand-mono-label text-[#8C655E]">
+                          {selectedProspectDetail.industry} · {selectedProspectDetail.company_size}
+                        </div>
+                        <h2 className="font-serif text-[30px] leading-tight text-[#442721] mt-1">
                           {selectedProspectDetail.company_name}
                         </h2>
-                        <p className="text-xs text-slate-400">
-                          {selectedProspectDetail.industry} • {selectedProspectDetail.company_size} •{' '}
-                          {selectedProspectDetail.location}
-                        </p>
-                        <p className="text-xs text-indigo-300 mt-1">
-                          Contact: {selectedProspectDetail.contact_name} ({selectedProspectDetail.contact_title}) —{' '}
-                          {selectedProspectDetail.contact_email}
+                        <p className="text-[13px] text-[#442621]/80 mt-1">
+                          {selectedProspectDetail.contact_name} ({selectedProspectDetail.contact_title}) —{' '}
+                          <span className="font-mono text-[12px] text-[#774237]">
+                            {selectedProspectDetail.contact_email}
+                          </span>
                         </p>
                       </div>
 
                       <button
                         onClick={() => handleProspectWorkflow(selectedProspectDetail.id, 'full')}
                         disabled={Boolean(busyKey)}
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 text-[13px] font-medium sand-btn-primary"
                       >
                         <Play className="w-3.5 h-3.5" />
                         {busyKey === `wf_${selectedProspectDetail.id}_full`
-                          ? 'Running LangGraph Pipeline...'
-                          : `Run Full Offline Pipeline for ${activeProduct?.name}`}
+                          ? 'Running LangGraph...'
+                          : `Run Full Offline Pipeline`}
                       </button>
                     </div>
 
-                    {/* Step-by-step Local AI Workflow Buttons */}
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+                    {/* Step-by-Step Workflow Buttons */}
+                    <div className="flex flex-wrap gap-2">
                       {[
-                        { step: 'research', label: '3. Research (Local Docs)' },
-                        { step: 'signals', label: '4. Classify Signals' },
-                        { step: 'problem_statement', label: '5. Problem Statement' },
-                        { step: 'score', label: '7. Hybrid Score' },
-                        { step: 'email', label: '6. Generate Email' },
+                        { step: 'research', label: '03 Research' },
+                        { step: 'signals', label: '04 Buying Signals' },
+                        { step: 'problem_statement', label: '05 Problem Statement' },
+                        { step: 'score', label: '07 Hybrid Score' },
+                        { step: 'email', label: '06 Generate Email' },
                       ].map((b) => (
                         <button
                           key={b.step}
                           onClick={() => handleProspectWorkflow(selectedProspectDetail.id, b.step)}
                           disabled={Boolean(busyKey)}
-                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 disabled:opacity-50"
+                          className="sand-btn-outline-light px-3 py-1.5 text-xs font-medium disabled:opacity-50"
                         >
                           {busyKey === `wf_${selectedProspectDetail.id}_${b.step}`
                             ? 'Running...'
@@ -1052,176 +1279,200 @@ export default function App() {
                         </button>
                       ))}
                     </div>
-                  </div>
 
-                  {/* Research Brief, Buying Signals, Problem Statement, Score */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-                      <div className="text-xs font-semibold uppercase text-indigo-300">
-                        Research Brief (Local Data)
-                      </div>
-                      {selectedProspectDetail.intelligence?.research_brief?.company_overview ? (
-                        <div className="space-y-2 text-xs text-slate-300">
-                          <p>{selectedProspectDetail.intelligence.research_brief.company_overview}</p>
-                          {(selectedProspectDetail.intelligence.research_brief.tech_stack_observed || []).length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {selectedProspectDetail.intelligence.research_brief.tech_stack_observed.map(
-                                (t: string, i: number) => (
-                                  <span key={i} className="px-2 py-0.5 rounded bg-slate-800 text-sky-300">
-                                    {t}
-                                  </span>
+                    {/* Research Brief + Problem Statement */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="sand-card p-4 space-y-2.5">
+                        <div className="sand-mono-label text-[#8C655E]">
+                          Research Brief (Local Data)
+                        </div>
+                        {selectedProspectDetail.intelligence?.research_brief?.company_overview ? (
+                          <div className="space-y-2.5 text-[13px] text-[#442721]">
+                            <p className="leading-relaxed">
+                              {selectedProspectDetail.intelligence.research_brief.company_overview}
+                            </p>
+                            {(selectedProspectDetail.intelligence.research_brief.tech_stack_observed || []).length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {selectedProspectDetail.intelligence.research_brief.tech_stack_observed.map(
+                                  (t: string, i: number) => (
+                                    <span
+                                      key={i}
+                                      className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#EFEDE4] border border-[#C7C3BD]/70 text-[#442721]"
+                                    >
+                                      {t}
+                                    </span>
+                                  )
+                                )}
+                              </div>
+                            )}
+                            <ul className="space-y-1 text-[12px] text-[#442621]/75">
+                              {(selectedProspectDetail.intelligence.research_brief.key_facts || []).map(
+                                (f: string, i: number) => (
+                                  <li key={i} className="flex gap-1.5">
+                                    <span className="text-[#A05F47]">•</span>
+                                    <span>{f}</span>
+                                  </li>
                                 )
                               )}
-                            </div>
-                          )}
-                          <ul className="list-disc list-inside space-y-1 text-slate-400">
-                            {(selectedProspectDetail.intelligence.research_brief.key_facts || []).map(
-                              (f: string, i: number) => (
-                                <li key={i}>{f}</li>
-                              )
-                            )}
-                          </ul>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-slate-500">Not researched yet for {activeProduct?.name}.</p>
-                      )}
-                    </div>
-
-                    <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-                      <div className="text-xs font-semibold uppercase text-emerald-400">
-                        Problem Statement ({activeProduct?.name})
-                      </div>
-                      {selectedProspectDetail.intelligence?.problem_statement?.headline ? (
-                        <div className="space-y-2 text-xs">
-                          <div className="font-semibold text-white">
-                            {selectedProspectDetail.intelligence.problem_statement.headline}
+                            </ul>
                           </div>
-                          <p className="text-slate-300">
-                            {selectedProspectDetail.intelligence.problem_statement.problem_statement}
+                        ) : (
+                          <p className="text-[12.5px] text-[#442621]/55">
+                            Not researched yet for {activeProduct?.name}.
                           </p>
-                          <div className="text-amber-300/90">
-                            <strong>Impact:</strong>{' '}
-                            {selectedProspectDetail.intelligence.problem_statement.business_impact}
+                        )}
+                      </div>
+
+                      <div className="sand-card p-4 space-y-2.5">
+                        <div className="sand-mono-label text-[#774237]">
+                          Problem Statement · {activeProduct?.name}
+                        </div>
+                        {selectedProspectDetail.intelligence?.problem_statement?.headline ? (
+                          <div className="space-y-2 text-[13px]">
+                            <div className="font-serif text-[18px] leading-snug text-[#442721]">
+                              {selectedProspectDetail.intelligence.problem_statement.headline}
+                            </div>
+                            <p className="text-[#442621]/85 leading-relaxed">
+                              {selectedProspectDetail.intelligence.problem_statement.problem_statement}
+                            </p>
+                            <div className="text-[12px] text-[#774237] pt-1">
+                              <strong>Business Impact:</strong>{' '}
+                              {selectedProspectDetail.intelligence.problem_statement.business_impact}
+                            </div>
+                            <div className="text-[12px] text-[#442721]/80">
+                              <strong>Product Fit:</strong>{' '}
+                              {selectedProspectDetail.intelligence.problem_statement.product_fit_angle}
+                            </div>
                           </div>
-                          <div className="text-emerald-300/90">
-                            <strong>Product Fit:</strong>{' '}
-                            {selectedProspectDetail.intelligence.problem_statement.product_fit_angle}
-                          </div>
+                        ) : (
+                          <p className="text-[12.5px] text-[#442621]/55">Not generated yet.</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Buying Signals */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="sand-mono-label text-[#8C655E]">
+                          Classified Buying Signals (
+                          {selectedProspectDetail.intelligence?.buying_signals?.length || 0})
+                        </span>
+                        {selectedProspectDetail.intelligence?.generation_mode && (
+                          <span className="sand-mono-label text-[#A05F47]">
+                            {selectedProspectDetail.intelligence.generation_mode}
+                          </span>
+                        )}
+                      </div>
+
+                      {(selectedProspectDetail.intelligence?.buying_signals || []).length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {selectedProspectDetail.intelligence!.buying_signals.map((sig, i) => (
+                            <div key={i} className="sand-card p-3.5 space-y-1.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="text-[13px] font-medium text-[#442721]">
+                                  {sig.label}
+                                </span>
+                                <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#C38264]/20 text-[#A05F47] shrink-0">
+                                  {sig.strength} · {Math.round((sig.confidence || 0) * 100)}%
+                                </span>
+                              </div>
+                              <p className="text-[12px] text-[#442621]/70">
+                                Evidence: {sig.evidence}
+                              </p>
+                              <p className="text-[12px] text-[#774237]">{sig.relevance}</p>
+                            </div>
+                          ))}
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-500">Not generated yet.</p>
+                        <div className="sand-card p-4 text-[12.5px] text-[#442621]/55">
+                          No buying signals classified yet for {activeProduct?.name}.
+                        </div>
                       )}
                     </div>
                   </div>
 
-                  {/* Buying Signals */}
-                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="text-xs font-semibold uppercase text-amber-300">
-                        Buying Signals ({selectedProspectDetail.intelligence?.buying_signals?.length || 0})
+                  {/* Local Documents + Isolated Online Web Collector */}
+                  <div className="sand-panel p-6 space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#C7C3BD]/55">
+                      <div className="flex items-center gap-2">
+                        <Database className="w-4 h-4 text-[#774237]" />
+                        <h3 className="font-serif text-[21px] text-[#442721]">
+                          Stored Local Prospect Documents ({selectedProspectDetail.documents?.length || 0})
+                        </h3>
                       </div>
-                      {selectedProspectDetail.intelligence?.generation_mode && (
-                        <span className="text-[11px] text-slate-400">
-                          Mode: {selectedProspectDetail.intelligence.generation_mode}
-                        </span>
-                      )}
+                      <span className="sand-mono-label text-[#8C655E]">Offline SQLite Store</span>
                     </div>
-                    {(selectedProspectDetail.intelligence?.buying_signals || []).length > 0 ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        {selectedProspectDetail.intelligence!.buying_signals.map((sig, i) => (
-                          <div key={i} className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-white">{sig.label}</span>
-                              <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 uppercase text-[10px]">
-                                {sig.strength} ({Math.round((sig.confidence || 0) * 100)}%)
-                              </span>
-                            </div>
-                            <p className="text-slate-400">Evidence: {sig.evidence}</p>
-                            <p className="text-indigo-300/90">{sig.relevance}</p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-500">No signals classified yet for {activeProduct?.name}.</p>
-                    )}
-                  </div>
 
-                  {/* Local Stored Documents + Optional Isolated Online Web Collector */}
-                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-300">
-                        <Database className="w-3.5 h-3.5 text-indigo-400" />
-                        Locally Stored Prospect Documents ({selectedProspectDetail.documents?.length || 0})
-                      </div>
-                    </div>
                     {(selectedProspectDetail.documents || []).map((doc) => (
-                      <div key={doc.id} className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-200">{doc.title}</span>
-                          <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                      <div key={doc.id} className="sand-card p-4 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-medium text-[#442721]">
+                            {doc.title}
+                          </span>
+                          <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#EFEDE4] text-[#8C655E]">
                             {doc.collector_type}
                           </span>
                         </div>
-                        <p className="text-slate-400 leading-relaxed whitespace-pre-wrap">{doc.raw_text}</p>
+                        <p className="text-[12.5px] text-[#442621]/80 leading-relaxed whitespace-pre-wrap">
+                          {doc.raw_text}
+                        </p>
                       </div>
                     ))}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-800">
-                      {/* Offline Manual Local Document */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#C7C3BD]/55">
                       <div className="space-y-2">
-                        <div className="text-xs font-medium text-emerald-300">
+                        <div className="sand-mono-label text-[#774237]">
                           Add Local Document (100% Offline)
                         </div>
                         <input
                           placeholder="Document title"
                           value={newNoteTitle}
                           onChange={(e) => setNewNoteTitle(e.target.value)}
-                          className="w-full rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                          className="w-full px-3 py-1.5 text-[12.5px] sand-input"
                         />
                         <textarea
                           rows={2}
-                          placeholder="Paste local notes, job listing, or press release..."
+                          placeholder="Paste local notes, careers listing, or press release..."
                           value={newNoteBody}
                           onChange={(e) => setNewNoteBody(e.target.value)}
-                          className="w-full rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                          className="w-full px-3 py-1.5 text-[12.5px] sand-input"
                         />
                         <button
                           onClick={handleAddLocalDoc}
                           disabled={busyKey === 'add_doc'}
-                          className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs"
+                          className="sand-btn-outline-light px-3.5 py-1.5 text-xs font-medium"
                         >
                           Store Locally
                         </button>
                       </div>
 
-                      {/* Isolated Online Public-Web Collector */}
                       <div className="space-y-2">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-sky-300">
-                          <Globe className="w-3.5 h-3.5" />
-                          Optional Public-Web Collector (Requires Internet — No LLM)
+                        <div className="flex items-center gap-1.5 sand-mono-label text-[#8C655E]">
+                          <Globe className="w-3.5 h-3.5 text-[#774237]" />
+                          Optional Web Collector (Online Only · No LLM)
                         </div>
                         <input
                           placeholder="https://example.com"
                           value={webUrl}
                           onChange={(e) => setWebUrl(e.target.value)}
-                          className="w-full rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                          className="w-full px-3 py-1.5 text-[12.5px] sand-input"
                         />
                         <div className="flex gap-2">
                           <select
                             value={webMethod}
                             onChange={(e) => setWebMethod(e.target.value as any)}
-                            className="rounded bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs"
+                            className="px-2.5 py-1.5 text-[12px] sand-input"
                           >
                             <option value="beautifulsoup4">BeautifulSoup4 (Fast HTML)</option>
                             <option value="playwright">Playwright (JS Rendered)</option>
-                            <option value="scrapy">Scrapy (Multi-Page robots.txt)</option>
+                            <option value="scrapy">Scrapy (robots.txt Crawl)</option>
                           </select>
                           <button
                             onClick={handleWebCollect}
                             disabled={busyKey === 'web_collect'}
-                            className="px-3 py-1.5 rounded bg-sky-700 hover:bg-sky-600 text-xs text-white font-medium"
+                            className="px-3.5 py-1.5 text-xs font-medium sand-btn-primary"
                           >
-                            {busyKey === 'web_collect' ? 'Collecting...' : 'Collect & Save Snapshot'}
+                            {busyKey === 'web_collect' ? 'Collecting...' : 'Collect Snapshot'}
                           </button>
                         </div>
                       </div>
@@ -1229,7 +1480,7 @@ export default function App() {
                   </div>
                 </>
               ) : (
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-10 text-center text-slate-400">
+                <div className="sand-panel p-12 text-center text-[#442621]/65">
                   Select a prospect to inspect local research and run multi-product workflows.
                 </div>
               )}
@@ -1237,68 +1488,94 @@ export default function App() {
           </div>
         )}
 
-        {/* ── TAB 4: SCORED & PRIORITISED PIPELINE ────────────────────── */}
+        {/* ══ TAB 4: SCORED & PRIORITISED PIPELINE ═════════════════════ */}
         {tab === 'pipeline' && (
-          <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="sand-panel p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#C7C3BD]/55">
               <div>
-                <h2 className="text-base font-semibold">
-                  Prioritised Prospect Pipeline — {activeProduct?.name}
+                <div className="sand-mono-label text-[#8C655E]">
+                  Workflow 07 · Active Product: {activeProduct?.name}
+                </div>
+                <h2 className="font-serif text-[28px] text-[#442721] mt-0.5">
+                  Prioritised Prospect Ranking
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Switch Active Product in the header to verify the same prospects receive product-specific scores &amp; rankings.
+                <p className="text-[13px] text-[#442621]/70">
+                  Switch Active Product in the top bar to compare how the same prospects rank differently per product.
                 </p>
               </div>
               <button
                 onClick={handleDeterministicScoreAll}
                 disabled={busyKey === 'det_score_all'}
-                className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium"
+                className="px-4 py-2 text-xs font-medium sand-btn-primary"
               >
                 Run Deterministic + Embedding Score All
               </button>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400">
-                    <th className="py-2.5 pr-3">Rank</th>
-                    <th className="py-2.5 pr-3">Prospect</th>
-                    <th className="py-2.5 pr-3">Score</th>
-                    <th className="py-2.5 pr-3">Rule (/30)</th>
-                    <th className="py-2.5 pr-3">Embeddings (/30)</th>
-                    <th className="py-2.5 pr-3">Signals (/25)</th>
-                    <th className="py-2.5 pr-3">LLM Fit (/15)</th>
+                  <tr className="border-b border-[#C7C3BD]/60 sand-mono-label text-[#8C655E]">
+                    <th className="py-2.5 pr-4">Rank</th>
+                    <th className="py-2.5 pr-4">Prospect</th>
+                    <th className="py-2.5 pr-4">Score</th>
+                    <th className="py-2.5 pr-4">Rule /30</th>
+                    <th className="py-2.5 pr-4">Embed /30</th>
+                    <th className="py-2.5 pr-4">Signals /25</th>
+                    <th className="py-2.5 pr-4">LLM /15</th>
                     <th className="py-2.5">Rationale</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-[#C7C3BD]/40 text-[13px]">
                   {prospects.map((p, idx) => {
                     const sb = p.intelligence?.score_breakdown || {};
+                    const score = p.intelligence?.score_total;
                     const tier = p.intelligence?.priority_tier || 'unscored';
                     return (
-                      <tr key={p.id} className="hover:bg-slate-800/40">
-                        <td className="py-3 pr-3 font-mono text-slate-400">#{idx + 1}</td>
-                        <td className="py-3 pr-3">
-                          <div className="font-semibold text-white">{p.company_name}</div>
-                          <div className="text-slate-400">{p.contact_name} ({p.contact_title})</div>
+                      <tr key={p.id} className="hover:bg-[#FAF8F5]/65 transition">
+                        <td className="py-3.5 pr-4 font-mono text-[12px] text-[#8C655E]">
+                          0{idx + 1}
                         </td>
-                        <td className="py-3 pr-3">
-                          <span className={`px-2 py-0.5 rounded border font-semibold ${TIER_STYLES[tier]}`}>
-                            {p.intelligence?.score_total ?? '—'} ({tier})
-                          </span>
+                        <td className="py-3.5 pr-4">
+                          <div className="font-medium text-[#442721]">{p.company_name}</div>
+                          <div className="text-[12px] text-[#442621]/65">
+                            {p.contact_name} · {p.contact_title}
+                          </div>
                         </td>
-                        <td className="py-3 pr-3 font-mono">{sb.rule_icp_score ?? '—'}</td>
-                        <td className="py-3 pr-3 font-mono">
-                          {sb.semantic_similarity_score ?? '—'}
-                          {sb.semantic_cosine_raw !== undefined && (
-                            <span className="text-slate-500 ml-1">({sb.semantic_cosine_raw})</span>
+                        <td className="py-3.5 pr-4 min-w-[130px]">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`sand-mono-label px-2 py-0.5 rounded-[4px] border ${
+                                TIER_STYLES[tier] || TIER_STYLES.unscored
+                              }`}
+                            >
+                              {score ?? '—'} · {tier}
+                            </span>
+                          </div>
+                          {score !== null && score !== undefined && (
+                            <div className="w-24 h-1.5 bg-[#C7C3BB]/40 rounded-full mt-1.5 overflow-hidden">
+                              <div
+                                className="h-full bg-[#C58066] rounded-full"
+                                style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
+                              />
+                            </div>
                           )}
                         </td>
-                        <td className="py-3 pr-3 font-mono">{sb.buying_signal_score ?? '—'}</td>
-                        <td className="py-3 pr-3 font-mono">{sb.llm_qualification_score ?? '—'}</td>
-                        <td className="py-3 text-slate-300 max-w-md">
-                          {(sb.reasons || []).slice(0, 3).join(' • ') || 'Not scored yet'}
+                        <td className="py-3.5 pr-4 font-mono text-[12px]">{sb.rule_icp_score ?? '—'}</td>
+                        <td className="py-3.5 pr-4 font-mono text-[12px]">
+                          {sb.semantic_similarity_score ?? '—'}
+                          {sb.semantic_cosine_raw !== undefined && (
+                            <span className="text-[#8C655E] ml-1">({sb.semantic_cosine_raw})</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 pr-4 font-mono text-[12px]">
+                          {sb.buying_signal_score ?? '—'}
+                        </td>
+                        <td className="py-3.5 pr-4 font-mono text-[12px]">
+                          {sb.llm_qualification_score ?? '—'}
+                        </td>
+                        <td className="py-3.5 text-[12px] text-[#442621]/80 max-w-md">
+                          {(sb.reasons || []).slice(0, 3).join(' · ') || 'Not scored yet'}
                         </td>
                       </tr>
                     );
@@ -1309,131 +1586,150 @@ export default function App() {
           </section>
         )}
 
-        {/* ── TAB 5: OUTREACH STUDIO ──────────────────────────────────── */}
+        {/* ══ TAB 5: OUTREACH STUDIO ═══════════════════════════════════ */}
         {tab === 'outreach' && (
-          <section className="space-y-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <section className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
               <div>
-                <h2 className="text-base font-semibold">
-                  Personalised Outreach Drafts — {activeProduct?.name}
+                <div className="sand-mono-label text-[#C58066]">
+                  Workflow 06 · {activeProduct?.name}
+                </div>
+                <h2 className="font-serif text-[26px] text-[#FAF9F5]">
+                  Personalised Outreach Drafts
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Generated locally by Ollama Qwen3 from verified local research &amp; signals. Outbound sending is explicitly simulated for safe offline demos.
-                </p>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">
-                Simulated Sending Mode (No External Email Sent)
+              <span className="sand-mono-label px-3 py-1.5 rounded-[4px] bg-[#C38264]/20 border border-[#C58066]/40 text-[#EFEDE4]">
+                Simulated Sending Mode · Zero External Emails Sent
               </span>
             </div>
 
             {drafts.length === 0 ? (
-              <div className="bg-slate-900 border border-dashed border-slate-800 rounded-xl p-10 text-center text-sm text-slate-400">
-                No drafts generated yet for <strong>{activeProduct?.name}</strong>. Go to <strong>3. Prospects &amp; Research</strong> and run <strong>Generate Email</strong> or <strong>Full Offline Pipeline</strong>.
+              <div className="sand-panel p-12 text-center space-y-2">
+                <div className="font-serif text-xl text-[#442721]">
+                  No outreach drafts for {activeProduct?.name} yet
+                </div>
+                <p className="text-[13px] text-[#442621]/70">
+                  Open <strong>03 Prospects</strong> and run <strong>06 Generate Email</strong> or{' '}
+                  <strong>Run Full Offline Pipeline</strong>.
+                </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {drafts.map((d) => (
-                  <div key={d.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
+                  <article key={d.id} className="sand-panel p-6 space-y-4">
+                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#C7C3BD]/55">
                       <div>
-                        <div className="text-sm font-semibold text-white">
-                          To: {d.contact_name} ({d.company_name})
+                        <div className="text-[15px] font-medium text-[#442721]">
+                          {d.contact_name} · {d.company_name}
                         </div>
-                        <div className="text-xs text-slate-400">{d.contact_email} • Model: {d.model_used}</div>
+                        <div className="font-mono text-[11px] text-[#8C655E] mt-0.5">
+                          {d.contact_email} · {d.model_used}
+                        </div>
                       </div>
-                      <span className="text-[11px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 uppercase">
+                      <span className="sand-mono-label px-2.5 py-0.5 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
                         {d.status}
                       </span>
                     </div>
 
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2">
-                      <div className="text-xs font-semibold text-indigo-300">Subject: {d.subject}</div>
-                      <pre className="text-xs text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
+                    <div className="sand-card p-4 space-y-2.5">
+                      <div className="text-[13px] font-semibold text-[#774237]">
+                        Subject: {d.subject}
+                      </div>
+                      <pre className="text-[13px] text-[#442721] whitespace-pre-wrap font-sans leading-relaxed">
                         {d.body}
                       </pre>
                     </div>
 
                     {(d.evidence_citations || []).length > 0 && (
-                      <div className="text-xs">
-                        <div className="text-slate-400 font-medium mb-1">Grounded Local Evidence Citations:</div>
-                        <ul className="list-disc list-inside text-emerald-300/90 space-y-0.5">
+                      <div className="space-y-1.5">
+                        <div className="sand-mono-label text-[#8C655E]">
+                          Grounded Local Evidence Citations
+                        </div>
+                        <ul className="space-y-1 text-[12px] text-[#442621]/85">
                           {d.evidence_citations.map((c: string, i: number) => (
-                            <li key={i}>{c}</li>
+                            <li key={i} className="flex gap-2">
+                              <span className="font-mono text-[10px] text-[#A05F47] mt-0.5">
+                                [{i + 1}]
+                              </span>
+                              <span>{c}</span>
+                            </li>
                           ))}
                         </ul>
                       </div>
                     )}
 
-                    <div className="flex gap-2 pt-2 border-t border-slate-800">
+                    <div className="flex gap-2.5 pt-3 border-t border-[#C7C3BD]/50">
                       <button
                         onClick={() => handleDraftStatus(d.id, 'approved')}
-                        className="px-3 py-1.5 rounded bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs text-emerald-300"
+                        className="sand-btn-outline-light px-3.5 py-1.5 text-xs font-medium"
                       >
                         Approve Draft
                       </button>
                       <button
                         onClick={() => handleDraftStatus(d.id, 'simulated_sent')}
-                        className="px-3 py-1.5 rounded bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-xs text-indigo-300"
+                        className="px-3.5 py-1.5 text-xs font-medium sand-btn-primary"
                       >
                         Mark Simulated Sent
                       </button>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             )}
           </section>
         )}
 
-        {/* ── TAB 6: REPLY CLASSIFICATION (SAMPLE CONVERSATIONS) ─────── */}
+        {/* ══ TAB 6: REPLY CLASSIFICATION ══════════════════════════════ */}
         {tab === 'replies' && (
-          <section className="space-y-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <section className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
               <div>
-                <h2 className="text-base font-semibold">
-                  Sample Conversations &amp; Reply Classification — {activeProduct?.name}
+                <div className="sand-mono-label text-[#C58066]">
+                  Workflow 08 · {activeProduct?.name}
+                </div>
+                <h2 className="font-serif text-[26px] text-[#FAF9F5]">
+                  Sample Conversations &amp; Reply Classification
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Workflow #8: Classifies prospect replies locally into intent, sentiment, recommended pipeline stage, and suggested response.
-                </p>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300">
-                Sample Conversations (Simulated Inbox)
+              <span className="sand-mono-label px-3 py-1.5 rounded-[4px] bg-[#FAF9F5]/[0.06] border border-[#F5F5F5]/15 text-[#EFEDE4]">
+                Simulated Inbox Threads
               </span>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {conversations.map((c) => (
-                <div key={c.id} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
+                <article key={c.id} className="sand-panel p-6 space-y-4">
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#C7C3BD]/55">
                     <div>
-                      <div className="text-sm font-semibold text-white">
+                      <div className="text-[15px] font-medium text-[#442721]">
                         {c.prospect_name} — {c.prospect_company}
                       </div>
-                      <div className="text-xs text-slate-400">Subject: {c.subject}</div>
+                      <div className="text-[12px] text-[#8C655E] mt-0.5">Subject: {c.subject}</div>
                     </div>
                     <button
                       onClick={() => handleClassifyReply(c.id)}
                       disabled={busyKey === `reply_${c.id}`}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium sand-btn-primary shrink-0"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       {busyKey === `reply_${c.id}` ? 'Classifying...' : 'Classify Reply'}
                     </button>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {(c.messages || []).map((m: any, i: number) => (
                       <div
                         key={i}
-                        className={`p-3 rounded-lg text-xs border ${
+                        className={`p-3.5 rounded-[6px] text-[12.5px] leading-relaxed border ${
                           m.sender === 'prospect'
-                            ? 'bg-slate-950 border-indigo-500/40 text-slate-100'
-                            : 'bg-slate-950/60 border-slate-800 text-slate-400'
+                            ? 'bg-[#FAF9F5] border-[#774237]/40 text-[#442721]'
+                            : 'bg-[#FAF8F5]/45 border-[#C7C3BD]/50 text-[#442621]/70'
                         }`}
                       >
-                        <div className="font-semibold uppercase text-[10px] mb-1 text-slate-400">
-                          {m.sender === 'prospect' ? `${c.prospect_name} (Prospect Reply)` : 'Harvey Outbound'}
+                        <div className="sand-mono-label text-[#8C655E] mb-1">
+                          {m.sender === 'prospect'
+                            ? `${c.prospect_name} · Prospect Reply`
+                            : 'Harvey Outbound'}
                         </div>
                         {m.content}
                       </div>
@@ -1441,123 +1737,148 @@ export default function App() {
                   </div>
 
                   {c.classified_intent && (
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3.5 space-y-2 text-xs">
+                    <div className="sand-card p-4 space-y-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`px-2.5 py-0.5 rounded border font-semibold uppercase ${
+                          className={`sand-mono-label px-2.5 py-0.5 rounded-[4px] border ${
                             INTENT_STYLES[c.classified_intent] || INTENT_STYLES.objection
                           }`}
                         >
-                          {c.classified_intent} ({Math.round((c.confidence || 0) * 100)}%)
+                          {c.classified_intent} · {Math.round((c.confidence || 0) * 100)}%
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                          Sentiment: {c.sentiment}
+                        <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#EFEDE4] text-[#442721]">
+                          {c.sentiment}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-indigo-300">
+                        <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
                           Stage: {c.recommended_stage}
                         </span>
-                        <span className="text-slate-500 ml-auto">
-                          {c.model_used} ({c.generation_mode})
+                        <span className="font-mono text-[10px] text-[#8C655E] ml-auto">
+                          {c.model_used}
                         </span>
                       </div>
+
                       {(c.key_points || []).length > 0 && (
-                        <ul className="list-disc list-inside text-slate-300 space-y-0.5">
+                        <ul className="space-y-1 text-[12px] text-[#442721]/85">
                           {c.key_points.map((kp: string, idx: number) => (
-                            <li key={idx}>{kp}</li>
+                            <li key={idx} className="flex gap-1.5">
+                              <span className="text-[#A05F47]">•</span>
+                              <span>{kp}</span>
+                            </li>
                           ))}
                         </ul>
                       )}
+
                       {c.suggested_reply && (
-                        <div className="p-2.5 rounded bg-slate-900 border border-slate-800 text-emerald-300/90">
-                          <strong>Suggested Next Reply:</strong> {c.suggested_reply}
+                        <div className="p-3 rounded-[5px] bg-[#EFEDE4] border border-[#C7C3BD]/60 text-[12.5px] text-[#442721]">
+                          <span className="sand-mono-label text-[#774237] block mb-1">
+                            Suggested Next Response
+                          </span>
+                          {c.suggested_reply}
                         </div>
                       )}
                     </div>
                   )}
-                </div>
+                </article>
               ))}
             </div>
           </section>
         )}
 
-        {/* ── TAB 7: SYSTEM, HARDWARE, FAILURE QUEUE & AUDIT LOGS ─────── */}
+        {/* ══ TAB 7: SYSTEM, HARDWARE, QUEUE & AUDIT LOGS ══════════════ */}
         {tab === 'system' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-7">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-7">
               {/* Hardware Awareness Panel (§5) */}
-              <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Cpu className="w-4 h-4 text-indigo-400" />
-                    <h2 className="text-base font-semibold">Hardware Detection &amp; Model Profiles</h2>
+              <section className="sand-panel p-6 space-y-5">
+                <div className="flex items-start justify-between gap-2 pb-4 border-b border-[#C7C3BD]/55">
+                  <div>
+                    <div className="sand-mono-label text-[#8C655E]">Hardware Awareness</div>
+                    <h2 className="font-serif text-[24px] text-[#442721] mt-0.5">
+                      System Resources &amp; Profiles
+                    </h2>
                   </div>
-                  <span className="text-xs px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">
-                    Recommended: {hardware?.hardware?.recommended_profile}
+                  <span className="sand-mono-label px-2.5 py-1 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
+                    Rec: {hardware?.hardware?.recommended_profile}
                   </span>
                 </div>
 
                 {hardware?.hardware && (
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                      <div className="text-slate-400">CPU</div>
-                      <div className="font-semibold text-white mt-0.5">{hardware.hardware.cpu_model}</div>
-                      <div className="text-slate-400">
-                        {hardware.hardware.cpu_physical_cores} physical / {hardware.hardware.cpu_logical_cores} logical
+                  <div className="grid grid-cols-2 gap-3 text-[12.5px]">
+                    <div className="sand-card p-3.5">
+                      <div className="sand-mono-label text-[#8C655E]">Processor</div>
+                      <div className="font-medium text-[#442721] mt-1">
+                        {hardware.hardware.cpu_model}
+                      </div>
+                      <div className="text-[11.5px] text-[#442621]/65 mt-0.5">
+                        {hardware.hardware.cpu_physical_cores} physical /{' '}
+                        {hardware.hardware.cpu_logical_cores} logical
                       </div>
                     </div>
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3">
-                      <div className="text-slate-400">Memory (RAM)</div>
-                      <div className="font-semibold text-white mt-0.5">
-                        {hardware.hardware.ram_total_gb} GB Total
+                    <div className="sand-card p-3.5">
+                      <div className="sand-mono-label text-[#8C655E]">Memory</div>
+                      <div className="font-mono text-[17px] text-[#442721] mt-1">
+                        {hardware.hardware.ram_total_gb} GB
                       </div>
-                      <div className="text-slate-400">{hardware.hardware.ram_available_gb} GB Available</div>
+                      <div className="text-[11.5px] text-[#442621]/65">
+                        {hardware.hardware.ram_available_gb} GB available
+                      </div>
                     </div>
-                    <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 col-span-2">
-                      <div className="text-slate-400">GPU / Acceleration</div>
-                      <div className="font-semibold text-white mt-0.5">
-                        {(hardware.hardware.gpus || []).map((g: any) => g.name).join(', ') || 'CPU-only (No GPU)'}
+                    <div className="sand-card p-3.5 col-span-2">
+                      <div className="sand-mono-label text-[#8C655E]">GPU / Compute Mode</div>
+                      <div className="font-medium text-[#442721] mt-1">
+                        {(hardware.hardware.gpus || []).map((g: any) => g.name).join(', ') ||
+                          'CPU-Only (No dedicated GPU)'}
                       </div>
-                      <div className="text-slate-400">
-                        Dedicated GPU: {hardware.hardware.has_dedicated_gpu ? 'Yes' : 'No (CPU / iGPU mode supported)'}
+                      <div className="text-[11.5px] text-[#442621]/65 mt-0.5">
+                        Dedicated GPU:{' '}
+                        {hardware.hardware.has_dedicated_gpu
+                          ? 'Yes'
+                          : 'No (CPU / iGPU mode fully supported)'}
                       </div>
                     </div>
                   </div>
                 )}
 
-                <p className="text-xs text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3">
+                <div className="p-3.5 rounded-[6px] bg-[#C38264]/15 border border-[#C58066]/40 text-[12.5px] text-[#442721]">
                   {hardware?.hardware?.recommendation_reason}
-                </p>
+                </div>
 
-                {/* Standard vs High-Performance Profile Switcher */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(['standard', 'high_performance'] as const).map((profKey) => {
                     const prof = hardware?.hardware?.profiles?.[profKey];
                     const active = status?.active_profile === profKey;
                     return (
                       <div
                         key={profKey}
-                        className={`p-3 rounded-lg border text-xs space-y-2 ${
+                        className={`p-3.5 rounded-[6px] border space-y-2.5 ${
                           active
-                            ? 'bg-indigo-600/15 border-indigo-500'
-                            : 'bg-slate-950 border-slate-800'
+                            ? 'bg-[#FAF9F5] border-[#774237]'
+                            : 'bg-[#FAF8F5]/55 border-[#C7C3BD]/60'
                         }`}
                       >
-                        <div className="font-semibold text-white">{prof?.name || profKey}</div>
-                        <p className="text-slate-400">{prof?.description}</p>
+                        <div className="text-[13px] font-medium text-[#442721]">
+                          {prof?.name || profKey}
+                        </div>
+                        <p className="text-[11.5px] text-[#442621]/70 leading-relaxed">
+                          {prof?.description}
+                        </p>
                         <button
                           onClick={() => handleSwitchProfile(profKey)}
-                          className="w-full py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium"
+                          className={`w-full py-1.5 text-xs font-medium ${
+                            active ? 'sand-btn-primary' : 'sand-btn-outline-light'
+                          }`}
                         >
-                          {active ? 'Active Profile' : `Activate ${profKey === 'standard' ? 'Standard' : 'High-Perf'}`}
+                          {active
+                            ? 'Active Profile'
+                            : `Activate ${profKey === 'standard' ? 'Standard' : 'High-Perf'}`}
                         </button>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Installed Local Ollama Models */}
-                <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-slate-300">
+                <div className="space-y-2">
+                  <div className="sand-mono-label text-[#8C655E]">
                     Installed Local Ollama Models ({status?.ollama?.installed_models?.length || 0})
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1565,10 +1886,10 @@ export default function App() {
                       <button
                         key={m}
                         onClick={() => handleSwitchModel(m)}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-mono ${
+                        className={`px-3 py-1.5 rounded-[5px] border font-mono text-xs transition ${
                           status?.active_model === m
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                            : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'
+                            ? 'bg-[#774237] border-[#774237] text-[#FAF9F5]'
+                            : 'bg-[#FAF9F5] border-[#C7C3BD] text-[#442721] hover:border-[#774237]'
                         }`}
                       >
                         {m}
@@ -1579,67 +1900,69 @@ export default function App() {
               </section>
 
               {/* Failure Handling & Deferred Task Queue (§6) */}
-              <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
+              <section className="sand-panel p-6 space-y-5">
+                <div className="flex items-start justify-between gap-2 pb-4 border-b border-[#C7C3BD]/55">
                   <div>
-                    <h2 className="text-base font-semibold">Failure Handling &amp; Deferred AI Queue</h2>
-                    <p className="text-xs text-slate-400">
-                      Tasks queued while Ollama is stopped resume here once local Ollama is back online.
-                    </p>
+                    <div className="sand-mono-label text-[#8C655E]">Outage Resilience</div>
+                    <h2 className="font-serif text-[24px] text-[#442721] mt-0.5">
+                      Failure Handling &amp; AI Queue
+                    </h2>
                   </div>
                   <button
                     onClick={handleProcessQueue}
                     disabled={busyKey === 'process_queue'}
-                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white"
+                    className="px-3.5 py-1.5 text-xs font-medium sand-btn-primary"
                   >
                     {busyKey === 'process_queue' ? 'Processing...' : 'Process Queue Now'}
                   </button>
                 </div>
 
-                <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Local Endpoint</span>
-                    <span className="font-mono text-emerald-300">{status?.ollama?.endpoint}</span>
+                <div className="sand-card p-4 space-y-2 text-[12px]">
+                  <div className="flex justify-between gap-2">
+                    <span className="sand-mono-label text-[#8C655E]">Local Endpoint</span>
+                    <span className="font-mono text-[#774237]">{status?.ollama?.endpoint}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Cloud Fallback Permitted</span>
-                    <span className="font-mono text-rose-300">FALSE (Hard-Blocked)</span>
+                  <div className="flex justify-between gap-2">
+                    <span className="sand-mono-label text-[#8C655E]">Cloud Fallback</span>
+                    <span className="font-mono font-medium text-[#774237]">
+                      DISABLED (Hard-Blocked)
+                    </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Local Embeddings</span>
-                    <span className="font-mono text-indigo-300">
-                      {status?.embeddings?.model_name} ({status?.embeddings?.active_backend})
+                  <div className="flex justify-between gap-2">
+                    <span className="sand-mono-label text-[#8C655E]">Local Embeddings</span>
+                    <span className="font-mono text-[#442721]">
+                      {status?.embeddings?.model_name}
                     </span>
                   </div>
                 </div>
 
-                <div className="space-y-2 max-h-72 overflow-y-auto">
+                <div className="space-y-2.5 max-h-80 overflow-y-auto">
                   {queueTasks.length === 0 ? (
-                    <div className="text-xs text-slate-500 bg-slate-950 border border-dashed border-slate-800 rounded-lg p-6 text-center">
-                      No queued tasks. To test failure handling: stop Ollama, trigger any workflow, observe deterministic fallback + queued job here, then restart Ollama and click <strong>Process Queue Now</strong>.
+                    <div className="sand-card p-7 text-center text-[12.5px] text-[#442621]/65 leading-relaxed">
+                      No queued tasks. To verify outage handling: stop Ollama, trigger any AI
+                      workflow, observe deterministic fallback + queued task here, then restart
+                      Ollama and click <strong>Process Queue Now</strong>.
                     </div>
                   ) : (
                     queueTasks.map((t) => (
-                      <div key={t.id} className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs">
+                      <div key={t.id} className="sand-card p-3.5 text-[12px] space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-semibold text-white">{t.workflow_type}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded uppercase text-[10px] ${
-                              t.status === 'completed'
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : t.status === 'queued'
-                                ? 'bg-amber-500/20 text-amber-300'
-                                : 'bg-rose-500/20 text-rose-300'
-                            }`}
-                          >
+                          <span className="font-mono font-medium text-[#442721]">
+                            {t.workflow_type}
+                          </span>
+                          <span className="sand-mono-label px-2 py-0.5 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
                             {t.status}
                           </span>
                         </div>
-                        <div className="text-slate-400 mt-1">
-                          Task ID: {t.id} • Attempts: {t.attempts}
+                        <div className="font-mono text-[11px] text-[#8C655E]">
+                          {t.id} · attempts: {t.attempts}
                         </div>
-                        {t.result_summary && <div className="text-emerald-300 mt-1">{t.result_summary}</div>}
-                        {t.error_message && <div className="text-rose-300 mt-1">{t.error_message}</div>}
+                        {t.result_summary && (
+                          <div className="text-[#442721]">{t.result_summary}</div>
+                        )}
+                        {t.error_message && (
+                          <div className="text-[#774237]">{t.error_message}</div>
+                        )}
                       </div>
                     ))
                   )}
@@ -1647,37 +1970,40 @@ export default function App() {
               </section>
             </div>
 
-            {/* Verifiable Local Model Inference Audit Log (§4 & §11) */}
-            <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-emerald-400" />
-                  <h2 className="text-base font-semibold">
-                    Local Model Inference Audit Log (Zero-Cost Proof)
-                  </h2>
+            {/* Verifiable Local Inference Audit Log (§4 & §11) */}
+            <section className="sand-panel p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#C7C3BD]/55">
+                <div className="flex items-center gap-2.5">
+                  <Activity className="w-4 h-4 text-[#774237]" />
+                  <div>
+                    <div className="sand-mono-label text-[#8C655E]">Zero-Cost Verification</div>
+                    <h2 className="font-serif text-[24px] text-[#442721]">
+                      Local Model Inference Audit Log
+                    </h2>
+                  </div>
                 </div>
                 {logSummary && (
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="px-2.5 py-1 rounded bg-slate-800">
-                      Total Local Calls: <strong>{logSummary.total_calls}</strong>
+                  <div className="flex flex-wrap gap-2">
+                    <span className="sand-mono-label px-2.5 py-1 rounded-[4px] bg-[#FAF9F5] border border-[#C7C3BD] text-[#442721]">
+                      Calls: {logSummary.total_calls}
                     </span>
-                    <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                      External LLM Calls: <strong>{logSummary.external_llm_calls}</strong>
+                    <span className="sand-mono-label px-2.5 py-1 rounded-[4px] bg-[#C38264]/20 text-[#A05F47]">
+                      External: {logSummary.external_llm_calls}
                     </span>
-                    <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                      Total Cost: <strong>${logSummary.total_cost_usd.toFixed(2)}</strong>
+                    <span className="sand-mono-label px-2.5 py-1 rounded-[4px] bg-[#774237] text-[#FAF9F5]">
+                      Total Cost: ${logSummary.total_cost_usd.toFixed(2)}
                     </span>
-                    <span className="px-2.5 py-1 rounded bg-slate-800">
-                      Avg Latency: <strong>{logSummary.avg_latency_ms} ms</strong>
+                    <span className="sand-mono-label px-2.5 py-1 rounded-[4px] bg-[#FAF9F5] border border-[#C7C3BD] text-[#442721]">
+                      Avg: {logSummary.avg_latency_ms} ms
                     </span>
                   </div>
                 )}
               </div>
 
               <div className="overflow-x-auto max-h-96 overflow-y-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400">
+                    <tr className="border-b border-[#C7C3BD]/60 sand-mono-label text-[#8C655E]">
                       <th className="py-2 pr-3">Timestamp (UTC)</th>
                       <th className="py-2 pr-3">Workflow / Node</th>
                       <th className="py-2 pr-3">Model</th>
@@ -1688,26 +2014,28 @@ export default function App() {
                       <th className="py-2">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 font-mono">
+                  <tbody className="divide-y divide-[#C7C3BD]/35 font-mono text-[11.5px]">
                     {logs.map((l) => (
-                      <tr key={l.id} className="hover:bg-slate-800/30">
-                        <td className="py-2 pr-3 text-slate-400">{String(l.timestamp).slice(0, 19)}</td>
-                        <td className="py-2 pr-3 text-slate-200">
+                      <tr key={l.id} className="hover:bg-[#FAF8F5]/65">
+                        <td className="py-2.5 pr-3 text-[#8C655E]">
+                          {String(l.timestamp).slice(0, 19)}
+                        </td>
+                        <td className="py-2.5 pr-3 text-[#442721]">
                           {l.workflow_type}/{l.node_name}
                         </td>
-                        <td className="py-2 pr-3 text-indigo-300">{l.model}</td>
-                        <td className="py-2 pr-3 text-emerald-300">{l.endpoint}</td>
-                        <td className="py-2 pr-3 text-slate-300">
+                        <td className="py-2.5 pr-3 text-[#774237] font-medium">{l.model}</td>
+                        <td className="py-2.5 pr-3 text-[#442721]/85">{l.endpoint}</td>
+                        <td className="py-2.5 pr-3 text-[#442721]">
                           {l.prompt_tokens}+{l.completion_tokens}
                         </td>
-                        <td className="py-2 pr-3 text-slate-300">{l.latency_ms}ms</td>
-                        <td className="py-2 pr-3 text-emerald-400">$0.00</td>
-                        <td className="py-2">
+                        <td className="py-2.5 pr-3 text-[#442721]">{l.latency_ms}ms</td>
+                        <td className="py-2.5 pr-3 text-[#A05F47] font-medium">$0.00</td>
+                        <td className="py-2.5">
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] ${
+                            className={`sand-mono-label px-1.5 py-0.5 rounded-[3px] ${
                               l.status === 'ok'
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-rose-500/20 text-rose-300'
+                                ? 'bg-[#C38264]/20 text-[#774237]'
+                                : 'bg-rose-200 text-rose-900'
                             }`}
                           >
                             {l.status}
@@ -1722,6 +2050,90 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* ── Quiet Sandstone Editorial Footer with Oversized Wordmark ───── */}
+      <footer className="mt-12 border-t border-[#F5F5F5]/10 bg-[#1B1616] px-6 pt-12 pb-8 overflow-hidden">
+        <div className="max-w-7xl mx-auto space-y-10">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-[13px]">
+            <div className="space-y-2.5">
+              <div className="sand-mono-label text-[#8C655E]">Workflows</div>
+              <button
+                onClick={() => setTab('business')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">1.1</span> Business Profile
+              </button>
+              <button
+                onClick={() => setTab('products')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">1.2</span> Product ICPs
+              </button>
+              <button
+                onClick={() => setTab('prospects')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">1.3</span> Local Research
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              <div className="sand-mono-label text-[#8C655E]">Execution</div>
+              <button
+                onClick={() => setTab('pipeline')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">2.1</span> Hybrid Scoring
+              </button>
+              <button
+                onClick={() => setTab('outreach')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">2.2</span> Outreach Studio
+              </button>
+              <button
+                onClick={() => setTab('replies')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">2.3</span> Reply Triage
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              <div className="sand-mono-label text-[#8C655E]">Verification</div>
+              <button
+                onClick={() => setTab('system')}
+                className="flex items-center gap-2 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">3.1</span> Hardware &amp; Queue
+              </button>
+              <a
+                href="/docs"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 text-[#EFEDE4]/80 hover:text-[#FAF9F5]"
+              >
+                <span className="font-mono text-[11px] text-[#8C655E]">3.2</span> FastAPI OpenAPI
+                <ArrowUpRight className="w-3 h-3 text-[#8C655E]" />
+              </a>
+            </div>
+            <div className="space-y-2">
+              <div className="sand-mono-label text-[#8C655E]">Local Guarantee</div>
+              <p className="text-[12px] text-[#EFEDE4]/65 leading-relaxed">
+                100% local Ollama + Qwen3 (Apache-2.0) + Sentence-Transformers + SQLite. Zero paid
+                LLM APIs, zero external telemetry.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-[#F5F5F5]/10 flex items-end justify-between">
+            <div className="font-serif text-[56px] sm:text-[84px] leading-none tracking-[-0.03em] text-[#FAF9F5]/[0.07] select-none">
+              Harvey
+            </div>
+            <div className="sand-mono-label text-[#8C655E] pb-2">
+              Offline-Ready · Zero Cloud Fallback
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
