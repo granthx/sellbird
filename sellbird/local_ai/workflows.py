@@ -21,6 +21,7 @@ Failure Handling (Section 6):
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import uuid
@@ -325,7 +326,7 @@ class LocalSalesWorkflowEngine:
                     " ".join(icp["buying_triggers"]),
                 ]
             )
-            vec = self.embeddings.embed_text(icp_text)
+            vec = await asyncio.to_thread(self.embeddings.embed_text, icp_text)
             updated = await self.repo.save_product_icp(
                 product["id"],
                 icp_summary=icp["icp_summary"],
@@ -606,7 +607,8 @@ class LocalSalesWorkflowEngine:
             llm_pts = int((parsed or {}).get("qualification_points") or 0)
             rationale = str((parsed or {}).get("rationale") or "").strip()
             icp_emb = await self.repo.get_product_icp_embedding(product["id"])
-            score_res = score_prospect_deterministic(
+            score_res = await asyncio.to_thread(
+                score_prospect_deterministic,
                 product=product,
                 prospect=prospect,
                 documents=state["documents"],
@@ -695,14 +697,16 @@ class LocalSalesWorkflowEngine:
             docs = state["documents"]
             step = state.get("step", "full")
 
-            det_signals = classify_signals_deterministic(
+            det_signals = await asyncio.to_thread(
+                classify_signals_deterministic,
                 product=product,
                 prospect=prospect,
                 documents=docs,
                 embedding_engine=self.embeddings,
             )
             icp_emb = await self.repo.get_product_icp_embedding(product["id"])
-            det_score = score_prospect_deterministic(
+            det_score = await asyncio.to_thread(
+                score_prospect_deterministic,
                 product=product,
                 prospect=prospect,
                 documents=docs,

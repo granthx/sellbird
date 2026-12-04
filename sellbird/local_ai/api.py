@@ -149,8 +149,10 @@ class LocalAgentRuntime:
 
     async def startup(self) -> None:
         await self.repo.init()
+        # Pre-warm local Sentence-Transformers in a background thread so first scoring never stalls requests
+        asyncio.create_task(asyncio.to_thread(self.embeddings._load_model))
         # Auto-select an installed local model if configured model isn't pulled yet
-        hw = detect_hardware()
+        hw = await asyncio.to_thread(detect_hardware)
         self.hardware_cache = hw.to_dict()
         health = await self.ollama.check_health()
         if health["available"] and not health["active_model_installed"]:
@@ -472,7 +474,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
             if not full:
                 continue
             prev_signals = (full.get("intelligence") or {}).get("buying_signals") or []
-            res = score_prospect_deterministic(
+            res = await asyncio.to_thread(
+                score_prospect_deterministic,
                 product=product,
                 prospect=full,
                 documents=full.get("documents") or [],

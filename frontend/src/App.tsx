@@ -121,6 +121,7 @@ export default function App() {
   const [queueTasks, setQueueTasks] = useState<any[]>([]);
 
   const [busyKey, setBusyKey] = useState<string>('');
+  const [pipelineLabel, setPipelineLabel] = useState<string>('');
   const [toast, setToast] = useState<{ kind: 'ok' | 'warn' | 'err'; text: string } | null>(null);
 
   // Forms
@@ -328,6 +329,49 @@ export default function App() {
   const handleProspectWorkflow = (prospectId: string, step: string) =>
     runAction(`wf_${prospectId}_${step}`, async () => {
       if (!activeProductId) return;
+      if (step === 'full') {
+        const stages: Array<{ key: string; label: string }> = [
+          { key: 'research', label: 'Step 1/5: Researching...' },
+          { key: 'signals', label: 'Step 2/5: Classifying signals...' },
+          { key: 'problem_statement', label: 'Step 3/5: Problem statement...' },
+          { key: 'score', label: 'Step 4/5: Hybrid scoring...' },
+          { key: 'email', label: 'Step 5/5: Writing email...' },
+        ];
+        try {
+          let lastModel = '';
+          for (const st of stages) {
+            setPipelineLabel(st.label);
+            const res = await apiRequest(`/api/workflows/prospect/${st.key}`, {
+              method: 'POST',
+              body: JSON.stringify({ product_id: activeProductId, prospect_id: prospectId }),
+            });
+            if (res.status === 202) {
+              await Promise.all([
+                loadCore(),
+                loadProductScoped(activeProductId),
+                loadProspectDetail(prospectId, activeProductId),
+              ]);
+              notify(
+                'warn',
+                `Ollama offline: deterministic fallback applied & task ${res.data.queued_task_id} queued (zero cloud fallback).`
+              );
+              return;
+            }
+            lastModel = res.data.model_used || lastModel;
+            // Refresh card immediately after each stage so user sees live progress
+            await Promise.all([
+              loadProspectDetail(prospectId, activeProductId),
+              loadProductScoped(activeProductId),
+            ]);
+          }
+          await loadCore();
+          notify('ok', `Full 5-stage offline pipeline completed via ${lastModel || status?.active_model}.`);
+        } finally {
+          setPipelineLabel('');
+        }
+        return;
+      }
+
       const res = await apiRequest(`/api/workflows/prospect/${step}`, {
         method: 'POST',
         body: JSON.stringify({ product_id: activeProductId, prospect_id: prospectId }),
@@ -440,22 +484,22 @@ export default function App() {
 
   const handleSwitchProfile = (profile: string, model?: string) =>
     runAction(`cfg_${profile}`, async () => {
-      await apiRequest('/api/system/config', {
+      const res = await apiRequest('/api/system/config', {
         method: 'POST',
         body: JSON.stringify({ profile, model }),
       });
-      await loadCore();
-      notify('ok', `Switched local configuration to ${profile}${model ? ` (${model})` : ''}.`);
+      setStatus(res.data);
+      notify('ok', `Switched local configuration to ${profile} (${res.data.active_model}).`);
     });
 
   const handleSwitchModel = (model: string) =>
     runAction(`model_${model}`, async () => {
-      await apiRequest('/api/system/config', {
+      const res = await apiRequest('/api/system/config', {
         method: 'POST',
         body: JSON.stringify({ model }),
       });
-      await loadCore();
-      notify('ok', `Active local Ollama model set to ${model}.`);
+      setStatus(res.data);
+      notify('ok', `Active local Ollama model set to ${res.data.active_model}.`);
     });
 
   const handleProcessQueue = () =>
@@ -1253,7 +1297,7 @@ export default function App() {
                       >
                         <Play className="w-3.5 h-3.5" />
                         {busyKey === `wf_${selectedProspectDetail.id}_full`
-                          ? 'Running LangGraph...'
+                          ? pipelineLabel || 'Running LangGraph...'
                           : `Run Full Offline Pipeline`}
                       </button>
                     </div>

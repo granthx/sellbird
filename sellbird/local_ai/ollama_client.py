@@ -91,6 +91,8 @@ class LocalOllamaClient:
         self.base_url = validate_local_endpoint(raw_url)
         self.model = model or os.environ.get("OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL)
         self.num_ctx = num_ctx
+        self.num_predict = int(os.environ.get("OLLAMA_MAX_TOKENS", "512"))
+        self.keep_alive = os.environ.get("OLLAMA_KEEP_ALIVE", "30m")
         self.temperature = temperature
         self.timeout_seconds = timeout_seconds
         self.audit_log_path = Path(audit_log_path) if audit_log_path else AUDIT_LOG_PATH
@@ -184,6 +186,8 @@ class LocalOllamaClient:
             "base_url": endpoint,
             "temperature": temperature,
             "num_ctx": num_ctx,
+            "num_predict": self.num_predict,
+            "keep_alive": self.keep_alive,
             "reasoning": think,
         }
         if expect_json:
